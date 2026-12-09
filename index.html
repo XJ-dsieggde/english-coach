@@ -28,6 +28,7 @@
   }
 }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+[hidden] { display: none !important; }
 html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif; font-size: 16px; -webkit-text-size-adjust: 100%; }
 body { display: flex; flex-direction: column; height: 100vh; height: 100dvh; overflow: hidden; }
 .top { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: calc(10px + env(safe-area-inset-top)) 14px 10px; background: var(--card); border-bottom: 1px solid var(--line); }
@@ -199,6 +200,7 @@ body { display: flex; flex-direction: column; height: 100vh; height: 100dvh; ove
       <p id="setup-error" class="setup-error" hidden></p>
       <p class="setup-help">没有 key？去 <b>platform.deepseek.com</b> → API keys 新建一个。</p>
       <p class="setup-help">提示：如果在微信里打开的，点右上角「···」→「在浏览器打开」更稳。</p>
+      <p class="setup-help" style="opacity:.5">v3</p>
     </div>
   </form>
 
