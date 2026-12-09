@@ -8,7 +8,8 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="英语对话">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="apple-touch-icon" href="icon-192.png"><title>英语对话教练</title>
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>英语对话教练</title>
 <style>
 :root {
   --bg: #f4f6fb; --card: #fff; --layer: #f0f2f8;
@@ -89,7 +90,7 @@ body { display: flex; flex-direction: column; height: 100vh; height: 100dvh; ove
 .range { flex: 1; min-width: 110px; accent-color: var(--brand); }
 .sheet-value { min-width: 46px; font-variant-numeric: tabular-nums; color: var(--muted); }
 .sheet-status { margin: 0; color: var(--muted); font-size: 12.5px; line-height: 1.55; word-break: break-word; }
-.setup { position: fixed; inset: 0; z-index: 40; display: flex; align-items: center; justify-content: center; padding: 20px; background: var(--bg); overflow-y: auto; }
+.setup { position: fixed; inset: 0; z-index: 40; display: flex; align-items: flex-start; justify-content: center; padding: calc(16px + env(safe-area-inset-top)) 18px calc(46vh + env(safe-area-inset-bottom)); background: var(--bg); overflow-y: auto; -webkit-overflow-scrolling: touch; }
 .setup-card { width: 100%; max-width: 440px; padding: 22px 20px; border-radius: 20px; background: var(--card); box-shadow: var(--shadow); }
 .setup-card h2 { margin: 0 0 6px; font-size: 18px; }
 .setup-hint { margin: 0 0 16px; font-size: 13px; line-height: 1.55; color: var(--muted); }
@@ -178,14 +179,14 @@ body { display: flex; flex-direction: column; height: 100vh; height: 100dvh; ove
     </div>
   </div>
 
-  <div id="setup" class="setup" hidden>
+  <form id="setup" class="setup" hidden>
     <div class="setup-card">
       <h2>先填一个 API key</h2>
       <p class="setup-hint">key 只存在这台手机的浏览器里，不会发给别人。填一次就够了。</p>
       <label class="field"><span>API key</span>
         <input id="setup-key" type="password" spellcheck="false" autocomplete="off" placeholder="sk-...">
       </label>
-      <details class="advanced">
+      <details class="advanced" id="setup-advanced">
         <summary>使用其他接口（高级，一般不用管）</summary>
         <label class="field"><span>接口地址</span>
           <input id="setup-base" type="url" inputmode="url" spellcheck="false" placeholder="https://api.deepseek.com/v1">
@@ -194,12 +195,12 @@ body { display: flex; flex-direction: column; height: 100vh; height: 100dvh; ove
           <input id="setup-model" type="text" spellcheck="false" placeholder="deepseek-chat">
         </label>
       </details>
-      <button id="setup-save" class="setup-save" type="button">保存并开始</button>
+      <button id="setup-save" class="setup-save" type="submit">保存并开始</button>
       <p id="setup-error" class="setup-error" hidden></p>
       <p class="setup-help">没有 key？去 <b>platform.deepseek.com</b> → API keys 新建一个。</p>
       <p class="setup-help">提示：如果在微信里打开的，点右上角「···」→「在浏览器打开」更稳。</p>
     </div>
-  </div>
+  </form>
 
   <div id="toast" class="toast" hidden></div>
 
@@ -253,6 +254,7 @@ body { display: flex; flex-direction: column; height: 100vh; height: 100dvh; ove
   var statusText = $('status'), voiceText = $('voice-status'), toastBox = $('toast')
   var setupBox = $('setup'), setupBase = $('setup-base'), setupModel = $('setup-model')
   var setupKey = $('setup-key'), setupSave = $('setup-save'), setupError = $('setup-error')
+  var advancedBox = $('setup-advanced')
 
   var Recognition = window.SpeechRecognition || window.webkitSpeechRecognition
   var recognition = null
@@ -559,13 +561,19 @@ body { display: flex; flex-direction: column; height: 100vh; height: 100dvh; ove
   }
   function closeSetup() { setupBox.hidden = true }
 
-  function saveSetup() {
+  function showSetupError(message) {
+    setupError.textContent = message
+    setupError.hidden = false
+  }
+
+  function saveSetup(silent) {
     var key = setupKey.value.trim()
     var base = setupBase.value.trim() || DEFAULT_BASE
     var model = setupModel.value.trim() || DEFAULT_MODEL
     setupError.hidden = true
-    if (key === '') { setupError.textContent = '把 API key 填进去再保存。'; setupError.hidden = false; return }
-    if (!/^https?:\/\/[^\s]+$/i.test(base)) { setupError.textContent = '「接口地址」要填网址，例如 https://api.deepseek.com/v1'; setupError.hidden = false; return }
+    if (key === '') { if (!silent) showSetupError('把 API key 填进去再保存。'); return }
+    if (!/^https?:\/\/[^\s]+$/i.test(base)) { if (!silent) showSetupError('「接口地址」要填网址，例如 https://api.deepseek.com/v1'); return }
+    if (autoSaveTimer !== null) { clearTimeout(autoSaveTimer); autoSaveTimer = null }
 
     // 先保存，再后台检查——检查失败也不挡住使用，避免在受限的浏览器里卡死。
     setApiKey(key)
@@ -579,8 +587,16 @@ body { display: flex; flex-direction: column; height: 100vh; height: 100dvh; ove
       statusText.textContent = '已就绪 · 模型 ' + apiModel()
     }).catch(function (error) {
       statusText.textContent = (error && error.message ? error.message : '接口检查失败') +
-        '（如果每次都失败，试试用系统浏览器打开这个文件，而不是在微信里预览）'
+        '（如果一直失败，点右上角「设置」检查 key 和接口地址）'
     })
+  }
+
+  // 键盘挡住按钮时的兜底：key 填够长度、且没打开「高级」时，停顿一下自动保存。
+  var autoSaveTimer = null
+  function maybeAutoSave() {
+    if (setupKey.value.trim().length < 20) return
+    if (advancedBox !== null && advancedBox.open) return
+    saveSetup(true)
   }
 
   function probeKey(base, key) {
@@ -634,8 +650,15 @@ body { display: flex; flex-direction: column; height: 100vh; height: 100dvh; ove
   })
   sendButton.addEventListener('click', function () { submit() })
   micButton.addEventListener('click', toggleRecording)
-  setupSave.addEventListener('click', saveSetup)
-  setupKey.addEventListener('keydown', function (event) { if (event.key === 'Enter') { event.preventDefault(); saveSetup() } })
+  setupBox.addEventListener('submit', function (event) { event.preventDefault(); saveSetup(false) })
+  setupKey.addEventListener('input', function () {
+    if (autoSaveTimer !== null) clearTimeout(autoSaveTimer)
+    autoSaveTimer = setTimeout(function () { autoSaveTimer = null; maybeAutoSave() }, 1600)
+  })
+  setupKey.addEventListener('blur', function () { maybeAutoSave() })
+  setupKey.addEventListener('keydown', function (event) {
+    if (event.key === 'Enter') { event.preventDefault(); saveSetup(false) }
+  })
   input.addEventListener('input', function () { autosize(); syncComposer() })
   input.addEventListener('keydown', function (event) {
     if (event.key !== 'Enter' || event.shiftKey) return
