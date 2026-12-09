@@ -124,7 +124,7 @@ body { display: flex; flex-direction: column; height: 100vh; height: 100dvh; ove
       </span>
       <div class="brand-text">
         <h1>英语对话教练</h1>
-        <p>英语聊天 · 中文标注 · 顺手纠错 · v3</p>
+        <p>英语聊天 · 中文标注 · 顺手纠错 · v4</p>
       </div>
     </div>
     <div class="actions">
@@ -261,6 +261,7 @@ body { display: flex; flex-direction: column; height: 100vh; height: 100dvh; ove
   var Recognition = window.SpeechRecognition || window.webkitSpeechRecognition
   var recognition = null
   var toastTimer = null
+  var memoryPrefs = {}
 
   var state = {
     messages: [],
@@ -273,7 +274,6 @@ body { display: flex; flex-direction: column; height: 100vh; height: 100dvh; ove
   }
 
   function uid() { return 'm' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7) }
-  var memoryPrefs = {}
   function readPref(key, fallback) {
     if (Object.prototype.hasOwnProperty.call(memoryPrefs, key)) return memoryPrefs[key]
     try { var raw = window.localStorage.getItem(key); return raw === null ? fallback : JSON.parse(raw) } catch (e) { return fallback }
