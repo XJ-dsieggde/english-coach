@@ -1,0 +1,15 @@
+{
+  "name": "英语对话教练",
+  "short_name": "英语对话",
+  "description": "英语聊天，每句带中文标注，说错了顺手纠错。",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f4f6fb",
+  "theme_color": "#2f6bea",
+  "lang": "zh-CN",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}
