@@ -226,6 +226,8 @@ html.gloss-off .user-zh { display: none; }
 .voice-card .q { color: #9fb0c9; font-size: .9em; margin: 0 0 6px; }
 .voice-card .a { margin: 0; }
 .voice-tip { font-size: .74em; color: #8a9bb5; text-align: center; line-height: 1.6; }
+.voice-actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+.voice-diag { margin: 4px 0 0; min-height: 1.1em; font-size: .72em; color: #8aa0bf; text-align: center; }
 .voice-retry { margin-top: 4px; padding: 8px 14px; border: 1px solid rgba(160,190,230,.35); border-radius: 999px; background: rgba(255,255,255,.06); color: #cfe0f5; font: inherit; font-size: .78em; cursor: pointer; }
 
 /* -------------------------------------------------------------- setup -- */
@@ -381,7 +383,7 @@ html.gloss-off .user-zh { display: none; }
       </span>
       <div class="brand-text">
         <h1>英语对话教练</h1>
-        <p>英语聊天 · 中文标注 · 顺手纠错 · v8</p>
+        <p>英语聊天 · 中文标注 · 顺手纠错 · v9</p>
       </div>
     </div>
     <div class="tools">
@@ -430,7 +432,11 @@ html.gloss-off .user-zh { display: none; }
       <div id="voice-transcript" class="voice-transcript"></div>
     </div>
     <p id="voice-tip" class="voice-tip">直接说英语，说完停一下，我会接话并念出来。<br>有回声说明声音被自己听到了，把音量调小一点。</p>
-    <button id="voice-retry" class="voice-retry" type="button">没反应？点这里重开麦克风</button>
+    <div class="voice-actions">
+      <button id="voice-retry" class="voice-retry" type="button">没反应？重开麦克风</button>
+      <button id="voice-keyboard" class="voice-retry" type="button">改用键盘听写</button>
+    </div>
+    <p id="voice-diag" class="voice-diag"></p>
   </div>
 
   <div id="sheet" class="overlay" hidden>
@@ -464,7 +470,7 @@ html.gloss-off .user-zh { display: none; }
       <button id="setup-save" class="setup-save" type="submit">保存并开始</button>
       <p id="setup-error" class="setup-error" hidden></p>
       <p class="setup-help">没有 key？去 <b>platform.deepseek.com</b> → API keys 新建一个。</p>
-      <p class="setup-help" style="opacity:.5">v8</p>
+      <p class="setup-help" style="opacity:.5">v9</p>
     </div>
   </form>
 
@@ -592,6 +598,9 @@ html.gloss-off .user-zh { display: none; }
   var voiceEl = $('voice'), orbEl = $('orb'), voiceStatusEl = $('voice-status')
   var stageDollEl = $('stageDoll'), voiceTranscriptEl = $('voice-transcript')
   var voiceCloseBtn = $('voice-close')
+  var voiceDiagEl = $('voice-diag')
+  var voiceKeyboardBtn = $('voice-keyboard')
+  var voiceStarted = false
   var voiceRetryBtn = $('voice-retry')
 
   var sheetEl = $('sheet'), sheetTitleEl = $('sheet-title'), sheetBodyEl = $('sheet-body')
@@ -1407,6 +1416,8 @@ html.gloss-off .user-zh { display: none; }
 
   // ---------------------------------------------------------- 语音对话模式 --
 
+  function setDiag(text) { if (voiceDiagEl) voiceDiagEl.textContent = text || '' }
+
   function setVoicePhase(phase) {
     voice.phase = phase
     var kind = phase === 'listening' ? 'listening' : (phase === 'speaking' ? 'speaking' : '')
@@ -1434,7 +1445,11 @@ html.gloss-off .user-zh { display: none; }
       }
     } catch (e) {}
     startWatchdog()
-    setTimeout(beginListening, 260)
+    if (window.navigator.standalone === true || (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches)) {
+      setDiag('从主屏幕图标打开时 iOS 会限制语音识别，请改用 Safari 打开本页')
+    }
+    // iOS 要求在手势内同步调用 start()，延迟调用会被静默拒绝
+    beginListening()
   }
 
   function exitVoiceMode() {
@@ -1496,16 +1511,27 @@ html.gloss-off .user-zh { display: none; }
     stopListening()
     stopSpeaking()
     setVoicePhase('listening')
-    try { recognition = new Recognition() } catch (e) { toast('麦克风启动失败'); exitVoiceMode(); return }
+    setDiag('正在启动麦克风…')
+    voiceStarted = false
+    try { recognition = new Recognition() } catch (e) { setDiag('麦克风创建失败：' + e.message); toast('麦克风启动失败'); return }
     recognition.lang = 'en-US'
     recognition.continuous = false
     recognition.interimResults = false
     recognition.maxAlternatives = 1
+    recognition.onstart = function () {
+      voiceStarted = true
+      setDiag('识别已启动')
+    }
+    recognition.onspeechstart = function () { setDiag('听到声音了…') }
     recognition.onresult = function (event) {
       var text = ''
+      var partial = ''
       for (var i = event.resultIndex; i < event.results.length; i += 1) {
-        if (event.results[i].isFinal) text += event.results[i][0].transcript
+        var res = event.results[i]
+        if (res.isFinal) text += res[0].transcript
+        else partial += res[0].transcript
       }
+      if (partial) { voiceStatusEl.textContent = '…' + partial; setDiag('正在识别：' + partial) }
       text = text.trim()
       if (text === '') return
       stopListening()
@@ -1527,9 +1553,16 @@ html.gloss-off .user-zh { display: none; }
         voice.restartTimer = setTimeout(function () { if (voice.active && voice.phase === 'listening') beginListening() }, 500)
       }
     }
-    try { recognition.start() } catch (e) {
+    try {
+      recognition.start()
+      setTimeout(function () {
+        if (!voice.active || voice.phase !== 'listening') return
+        if (!voiceStarted) setDiag('麦克风没有启动（可能是 iOS 手势限制或权限）。建议点「改用键盘听写」。')
+      }, 3000)
+    } catch (e) {
+      setDiag('start() 被拒绝：' + (e && e.message ? e.message : '未知'))
       clearTimeout(voice.restartTimer)
-      voice.restartTimer = setTimeout(function () { if (voice.active) beginListening() }, 800)
+      voice.restartTimer = setTimeout(function () { if (voice.active) beginListening() }, 900)
     }
   }
 
@@ -1801,6 +1834,13 @@ html.gloss-off .user-zh { display: none; }
     else enterVoiceMode()
   })
   voiceCloseBtn.addEventListener('click', exitVoiceMode)
+voiceKeyboardBtn.addEventListener('click', function () {
+    exitVoiceMode()
+    setTimeout(function () {
+      inputEl.focus()
+      toast('点键盘右下角的麦克风图标说话（iOS 键盘听写），说完点发送', 5000)
+    }, 150)
+  })
   voiceRetryBtn.addEventListener('click', function () {
     if (!voice.active) return
     stopListening()
