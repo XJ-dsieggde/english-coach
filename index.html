@@ -383,7 +383,7 @@ html.gloss-off .user-zh { display: none; }
       </span>
       <div class="brand-text">
         <h1>英语对话教练</h1>
-        <p>英语聊天 · 中文标注 · 顺手纠错 · v9</p>
+        <p>英语聊天 · 中文标注 · 顺手纠错 · v10</p>
       </div>
     </div>
     <div class="tools">
@@ -470,7 +470,7 @@ html.gloss-off .user-zh { display: none; }
       <button id="setup-save" class="setup-save" type="submit">保存并开始</button>
       <p id="setup-error" class="setup-error" hidden></p>
       <p class="setup-help">没有 key？去 <b>platform.deepseek.com</b> → API keys 新建一个。</p>
-      <p class="setup-help" style="opacity:.5">v9</p>
+      <p class="setup-help" style="opacity:.5">v10</p>
     </div>
   </form>
 
@@ -1436,7 +1436,13 @@ html.gloss-off .user-zh { display: none; }
     dollAttach(stageDollEl)
     renderVoiceTranscript('')
     setVoicePhase('listening')
-    // iOS 必须用手势里的一次 speak 解锁语音合成，否则后面的回复不会出声
+    startWatchdog()
+    if (window.navigator.standalone === true || (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches)) {
+      setDiag('从主屏幕图标打开时 iOS 会限制语音识别，请改用 Safari 打开本页')
+    }
+    // iOS 要求在手势内同步调用 start()，延迟调用会被静默拒绝
+    beginListening()
+    // 解锁语音合成：必须放在 start() 之后，否则会抢占音频会话导致识别静默失败
     try {
       if (hasSpeech()) {
         var unlock = new SpeechSynthesisUtterance('.')
@@ -1444,12 +1450,6 @@ html.gloss-off .user-zh { display: none; }
         window.speechSynthesis.speak(unlock)
       }
     } catch (e) {}
-    startWatchdog()
-    if (window.navigator.standalone === true || (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches)) {
-      setDiag('从主屏幕图标打开时 iOS 会限制语音识别，请改用 Safari 打开本页')
-    }
-    // iOS 要求在手势内同步调用 start()，延迟调用会被静默拒绝
-    beginListening()
   }
 
   function exitVoiceMode() {
@@ -1844,7 +1844,7 @@ voiceKeyboardBtn.addEventListener('click', function () {
   voiceRetryBtn.addEventListener('click', function () {
     if (!voice.active) return
     stopListening()
-    setTimeout(beginListening, 120)
+    beginListening()
     toast('已重开麦克风')
   })
   document.addEventListener('visibilitychange', function () {
