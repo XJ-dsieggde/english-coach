@@ -1,114 +1,354 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-theme="auto">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
 <meta name="theme-color" content="#2f6bea">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="英语对话">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-192.png">
 <title>英语对话教练</title>
 <style>
 :root {
-  --bg: #f4f6fb; --card: #fff; --layer: #f0f2f8;
+  --fs: 16px;
+  --bg: #f4f6fb; --card: #ffffff; --layer: #f0f2f8;
   --text: #14181f; --muted: #6b7383; --line: #e2e6ef;
   --brand: #2f6bea; --brand-soft: rgba(47,107,234,.12);
   --ok: #15803d; --warn: #b45309; --err: #dc2626;
   --shadow: 0 10px 30px rgba(17,24,39,.08);
+  --radius: 16px;
+}
+html[data-theme="dark"] {
+  --bg: #0d1015; --card: #161b23; --layer: #1d232c;
+  --text: #e7eaf0; --muted: #98a1b0; --line: #262e3a;
+  --brand: #5b8cff; --brand-soft: rgba(91,140,255,.16);
+  --ok: #4ade80; --warn: #fbbf24; --err: #f87171;
+  --shadow: 0 10px 30px rgba(0,0,0,.45);
 }
 @media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #0e1116; --card: #161b23; --layer: #1d232c;
+  html[data-theme="auto"] {
+    --bg: #0d1015; --card: #161b23; --layer: #1d232c;
     --text: #e7eaf0; --muted: #98a1b0; --line: #262e3a;
     --brand: #5b8cff; --brand-soft: rgba(91,140,255,.16);
     --ok: #4ade80; --warn: #fbbf24; --err: #f87171;
-    --shadow: 0 10px 30px rgba(0,0,0,.4);
+    --shadow: 0 10px 30px rgba(0,0,0,.45);
   }
 }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 [hidden] { display: none !important; }
-html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif; font-size: 16px; -webkit-text-size-adjust: 100%; }
-body { display: flex; flex-direction: column; height: 100vh; height: 100dvh; overflow: hidden; }
-.top { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: calc(10px + env(safe-area-inset-top)) 14px 10px; background: var(--card); border-bottom: 1px solid var(--line); }
-.brand { display: flex; align-items: center; gap: 9px; min-width: 0; }
-.mark { display: grid; place-items: center; width: 34px; height: 34px; flex: none; border-radius: 11px; background: var(--brand); color: #fff; }
+html, body {
+  margin: 0; height: 100%;
+  background: var(--bg); color: var(--text); font-size: var(--fs);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  -webkit-text-size-adjust: 100%;
+}
+body { display: flex; flex-direction: column; height: 100vh; height: 100dvh; overflow: hidden; overscroll-behavior: none; }
+
+/* ---------------------------------------------------------------- top -- */
+.top {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: calc(8px + env(safe-area-inset-top)) 12px 8px;
+  background: var(--card); border-bottom: 1px solid var(--line);
+  position: relative; z-index: 5;
+}
+.brand { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.mark { display: grid; place-items: center; width: 30px; height: 30px; flex: none; border-radius: 9px; background: var(--brand); color: #fff; }
 .brand-text { min-width: 0; }
-.brand h1 { margin: 0; font-size: 15px; font-weight: 650; letter-spacing: .2px; }
-.brand p { margin: 2px 0 0; font-size: 11.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.actions { display: flex; gap: 6px; flex: none; }
-.chip { padding: 7px 11px; border: 1px solid var(--line); border-radius: 999px; background: transparent; color: var(--muted); font: inherit; font-size: 12.5px; line-height: 1; cursor: pointer; }
-.chip[aria-pressed="true"] { border-color: var(--brand); color: var(--brand); background: var(--brand-soft); }
-.chip.danger { color: var(--err); border-color: var(--err); }
-.flow { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; padding: 16px 14px 8px; display: flex; flex-direction: column; gap: 16px; }
-.row { display: flex; gap: 9px; align-items: flex-start; }
+.brand h1 { margin: 0; font-size: .95em; font-weight: 650; letter-spacing: .2px; white-space: nowrap; }
+.brand p { margin: 1px 0 0; font-size: .72em; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tools { display: flex; gap: 2px; flex: none; }
+.icon-btn {
+  position: relative; display: grid; place-items: center; width: 34px; height: 34px;
+  border: 0; border-radius: 10px; background: transparent; color: var(--muted);
+  cursor: pointer; transition: background .15s ease, color .15s ease, transform .1s ease;
+}
+.icon-btn:active { transform: scale(.92); }
+.icon-btn.on { color: var(--brand); background: var(--brand-soft); }
+.badge {
+  position: absolute; top: 2px; right: 2px; min-width: 14px; height: 14px; padding: 0 3px;
+  border-radius: 7px; background: var(--err); color: #fff; font-size: 9px; line-height: 14px; text-align: center;
+}
+
+/* --------------------------------------------------------------- flow -- */
+.flow {
+  flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain;
+  padding: 14px 12px 6px; display: flex; flex-direction: column; gap: 14px;
+  scroll-behavior: smooth;
+}
+.row { display: flex; gap: 8px; align-items: flex-start; animation: rise .22s ease both; }
 .row.user { justify-content: flex-end; }
-.avatar { display: grid; place-items: center; width: 26px; height: 26px; flex: none; margin-top: 2px; border-radius: 9px; background: var(--brand); color: #fff; font-size: 12px; font-weight: 700; }
-.body { min-width: 0; max-width: 86%; display: flex; flex-direction: column; gap: 7px; }
+@keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.avatar { display: grid; place-items: center; width: 26px; height: 26px; flex: none; margin-top: 1px; border-radius: 9px; background: var(--brand); color: #fff; font-size: .72em; font-weight: 700; }
+.body { min-width: 0; max-width: 86%; display: flex; flex-direction: column; gap: 6px; }
 .sentence { display: flex; flex-direction: column; gap: 1px; }
-.en { margin: 0; font-size: 16px; line-height: 1.62; }
-.zh { margin: 0; font-size: 13px; line-height: 1.5; color: var(--muted); }
-.bubble { max-width: 82%; padding: 10px 14px; border-radius: 16px 16px 5px 16px; background: var(--brand); color: #fff; font-size: 15.5px; line-height: 1.55; white-space: pre-wrap; word-break: break-word; }
-.fix { padding: 10px 12px; border: 1px solid var(--line); border-left: 3px solid var(--warn); border-radius: 12px; background: var(--card); box-shadow: var(--shadow); }
-.fix-head { margin-bottom: 5px; font-size: 10.5px; font-weight: 700; letter-spacing: .08em; color: var(--muted); }
-.fix-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; padding: 4px 0; font-size: 14px; line-height: 1.5; }
+.en { margin: 0; font-size: 1em; line-height: 1.6; }
+.zh { margin: 0; font-size: .82em; line-height: 1.45; color: var(--muted); }
+html.gloss-off .zh { display: none; }
+.user-bubble {
+  max-width: 82%; padding: 9px 13px; border-radius: 15px 15px 5px 15px;
+  background: var(--brand); color: #fff; font-size: .96em; line-height: 1.5;
+  white-space: pre-wrap; word-break: break-word;
+}
+.user-zh { max-width: 82%; align-self: flex-end; margin: 3px 2px 0; font-size: .78em; color: var(--muted); text-align: right; }
+html.gloss-off .user-zh { display: none; }
+.fix { padding: 9px 11px; border: 1px solid var(--line); border-left: 3px solid var(--warn); border-radius: 12px; background: var(--card); }
+.fix-head { margin-bottom: 4px; font-size: .66em; font-weight: 700; letter-spacing: .08em; color: var(--muted); }
+.fix-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: 5px; padding: 3px 0; font-size: .88em; line-height: 1.5; }
 .wrong { color: var(--err); text-decoration: line-through; }
 .arrow { color: var(--muted); }
 .right { color: var(--ok); font-weight: 650; }
-.note { flex-basis: 100%; font-size: 12.5px; color: var(--muted); }
-.praise { font-size: 12.5px; color: var(--ok); }
-.speak { align-self: flex-start; display: inline-flex; align-items: center; gap: 5px; margin: 0; padding: 4px 9px 4px 4px; border: 0; border-radius: 8px; background: transparent; color: var(--muted); font: inherit; font-size: 12px; cursor: pointer; }
+.note { flex-basis: 100%; font-size: .9em; color: var(--muted); }
+.better { margin-top: 6px; padding: 8px 10px; border-radius: 10px; background: var(--layer); border-left: 3px solid var(--ok); }
+.better-head { font-size: .66em; letter-spacing: .06em; color: var(--muted); margin-bottom: 3px; }
+.better-en { font-size: .92em; line-height: 1.5; }
+.better-note { margin-top: 2px; font-size: .78em; color: var(--muted); line-height: 1.45; }
+.praise { font-size: .78em; color: var(--ok); }
+.speak { align-self: flex-start; display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px 3px 3px; border: 0; border-radius: 7px; background: transparent; color: var(--muted); font: inherit; font-size: .72em; cursor: pointer; }
+.speak:active { background: var(--layer); }
 .thinking { display: inline-flex; gap: 5px; padding: 12px 4px; }
 .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); opacity: .4; animation: blink 1s infinite ease-in-out; }
 .dot:nth-child(2) { animation-delay: .16s; }
 .dot:nth-child(3) { animation-delay: .32s; }
-@keyframes blink { 0%,80%,100% { opacity: .22; transform: translateY(0); } 40% { opacity: .95; transform: translateY(-2px); } }
-.error { padding: 10px 12px; border: 1px solid var(--err); border-radius: 12px; color: var(--err); font-size: 13.5px; line-height: 1.5; }
-.composer { display: flex; align-items: flex-end; gap: 9px; padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); background: var(--card); border-top: 1px solid var(--line); }
-#input { flex: 1; min-height: 42px; max-height: 120px; padding: 10px 13px; border: 1px solid var(--line); border-radius: 14px; background: var(--bg); color: var(--text); font: inherit; font-size: 16px; line-height: 1.45; resize: none; outline: none; }
+@keyframes blink { 0%,80%,100% { opacity: .2; transform: translateY(0); } 40% { opacity: .95; transform: translateY(-2px); } }
+.error { padding: 9px 11px; border: 1px solid var(--err); border-radius: 11px; color: var(--err); font-size: .84em; line-height: 1.5; }
+
+/* ------------------------------------------------------------- topics -- */
+.topics { display: flex; gap: 7px; padding: 6px 12px 8px; overflow-x: auto; scrollbar-width: none; background: var(--card); }
+.topics::-webkit-scrollbar { display: none; }
+.topic {
+  flex: none; padding: 6px 12px; border: 1px solid var(--line); border-radius: 999px;
+  background: transparent; color: var(--muted); font: inherit; font-size: .78em; line-height: 1;
+  white-space: nowrap; cursor: pointer; transition: transform .1s ease, background .15s ease;
+}
+.topic:active { transform: scale(.95); }
+.topic:first-child { color: var(--brand); border-color: var(--brand); }
+
+/* ----------------------------------------------------------- composer -- */
+.composer {
+  display: flex; align-items: flex-end; gap: 7px; padding: 8px 10px calc(8px + env(safe-area-inset-bottom));
+  background: var(--card); border-top: 1px solid var(--line);
+}
+#input {
+  flex: 1; min-height: 40px; max-height: 116px; padding: 9px 12px;
+  border: 1px solid var(--line); border-radius: 13px; background: var(--bg); color: var(--text);
+  font: inherit; font-size: 1em; line-height: 1.4; resize: none; outline: none;
+  transition: border-color .15s ease;
+}
 #input:focus { border-color: var(--brand); }
 #input::placeholder { color: var(--muted); }
-.mic, .send { height: 42px; border: 0; border-radius: 14px; font: inherit; cursor: pointer; }
-.mic { width: 42px; flex: none; display: grid; place-items: center; background: var(--bg); border: 1px solid var(--line); color: var(--muted); }
-.mic.recording { background: var(--err); border-color: var(--err); color: #fff; animation: pulse 1.3s infinite; }
+.mic, .send { height: 40px; border: 0; border-radius: 13px; font: inherit; cursor: pointer; transition: transform .1s ease, opacity .15s ease; }
+.mic { width: 40px; flex: none; display: grid; place-items: center; background: var(--bg); border: 1px solid var(--line); color: var(--muted); }
+.mic:active { transform: scale(.93); }
+.mic.recording { background: var(--err); border-color: var(--err); color: #fff; animation: pulse 1.2s infinite; }
 .mic.recording svg { display: none; }
-.mic.recording::after { content: ""; width: 12px; height: 12px; border-radius: 3px; background: #fff; }
-@keyframes pulse { 0%,100% { box-shadow: 0 0 0 0 rgba(220,38,38,.4); } 50% { box-shadow: 0 0 0 7px rgba(220,38,38,0); } }
-.send { padding: 0 18px; background: var(--brand); color: #fff; font-size: 14.5px; font-weight: 650; }
-.send:disabled { opacity: .45; cursor: default; }
-.sheet { position: fixed; inset: 0; z-index: 20; display: flex; align-items: flex-end; justify-content: center; background: rgba(8,12,20,.42); }
-.sheet-card { width: 100%; max-width: 560px; max-height: 82vh; overflow-y: auto; padding: 14px 16px calc(18px + env(safe-area-inset-bottom)); border-radius: 20px 20px 0 0; background: var(--card); box-shadow: 0 -12px 40px rgba(0,0,0,.25); }
-.sheet-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
-.sheet-head h2 { margin: 0; font-size: 16px; }
-.icon-btn { display: grid; place-items: center; width: 30px; height: 30px; border: 0; border-radius: 9px; background: var(--layer); color: var(--muted); cursor: pointer; }
-.sheet-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 11px 0; border-top: 1px solid var(--line); font-size: 13.5px; }
-.sheet-row:first-of-type { border-top: 0; }
-.sheet-row.column { flex-direction: column; align-items: stretch; gap: 4px; }
-.sheet-row.toggle { cursor: pointer; }
-.sheet-foot { justify-content: flex-end; }
-.sheet-label { font-weight: 650; font-size: 13.5px; }
-.range { flex: 1; min-width: 110px; accent-color: var(--brand); }
-.sheet-value { min-width: 46px; font-variant-numeric: tabular-nums; color: var(--muted); }
-.sheet-status { margin: 0; color: var(--muted); font-size: 12.5px; line-height: 1.55; word-break: break-word; }
-.setup { position: fixed; inset: 0; z-index: 40; display: flex; align-items: flex-start; justify-content: center; padding: calc(16px + env(safe-area-inset-top)) 18px calc(46vh + env(safe-area-inset-bottom)); background: var(--bg); overflow-y: auto; -webkit-overflow-scrolling: touch; }
-.setup-card { width: 100%; max-width: 440px; padding: 22px 20px; border-radius: 20px; background: var(--card); box-shadow: var(--shadow); }
-.setup-card h2 { margin: 0 0 6px; font-size: 18px; }
-.setup-hint { margin: 0 0 16px; font-size: 13px; line-height: 1.55; color: var(--muted); }
-.field { display: flex; flex-direction: column; gap: 5px; margin-bottom: 12px; }
-.field span { font-size: 12.5px; font-weight: 650; color: var(--muted); }
-.field input { height: 44px; padding: 0 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); color: var(--text); font: inherit; font-size: 15px; outline: none; }
+.mic.recording::after { content: ""; width: 11px; height: 11px; border-radius: 3px; background: #fff; }
+@keyframes pulse { 0%,100% { box-shadow: 0 0 0 0 rgba(220,38,38,.45); } 50% { box-shadow: 0 0 0 8px rgba(220,38,38,0); } }
+.send { padding: 0 16px; background: var(--brand); color: #fff; font-size: .9em; font-weight: 650; }
+.send:active:not(:disabled) { transform: scale(.96); }
+.send:disabled { opacity: .4; cursor: default; }
+
+/* ------------------------------------------------------------ overlay -- */
+.overlay { position: fixed; inset: 0; z-index: 20; display: flex; align-items: flex-end; justify-content: center; background: rgba(6,10,16,.5); animation: fade .18s ease both; }
+@keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+.sheet-card {
+  width: 100%; max-width: 560px; max-height: 84vh; overflow-y: auto; -webkit-overflow-scrolling: touch;
+  padding: 12px 16px calc(16px + env(safe-area-inset-bottom));
+  border-radius: 20px 20px 0 0; background: var(--card); box-shadow: 0 -12px 40px rgba(0,0,0,.28);
+  animation: slideup .24s cubic-bezier(.2,.9,.3,1) both;
+}
+@keyframes slideup { from { transform: translateY(24px); } to { transform: none; } }
+.sheet-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+.sheet-head h2 { margin: 0; font-size: 1em; }
+.row-line { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; padding: 10px 0; border-top: 1px solid var(--line); font-size: .86em; }
+.row-line:first-of-type { border-top: 0; }
+.row-line.col { flex-direction: column; align-items: stretch; gap: 5px; }
+.row-line.tap { cursor: pointer; }
+.label { font-weight: 650; font-size: .9em; }
+.muted { margin: 0; color: var(--muted); font-size: .8em; line-height: 1.5; word-break: break-word; }
+.seg { display: flex; gap: 4px; margin-left: auto; }
+.seg button {
+  padding: 6px 11px; border: 1px solid var(--line); border-radius: 9px; background: transparent;
+  color: var(--muted); font: inherit; font-size: .82em; cursor: pointer;
+}
+.seg button.on { border-color: var(--brand); color: var(--brand); background: var(--brand-soft); }
+.voice-select { flex: 1; min-width: 120px; height: 34px; padding: 0 8px; border: 1px solid var(--line); border-radius: 9px; background: var(--bg); color: var(--text); font: inherit; font-size: .8em; }
+.range { flex: 1; min-width: 100px; accent-color: var(--brand); }
+.chip-btn {
+  padding: 7px 12px; border: 1px solid var(--line); border-radius: 999px; background: transparent;
+  color: var(--muted); font: inherit; font-size: .8em; cursor: pointer;
+}
+.chip-btn.danger { color: var(--err); border-color: var(--err); }
+.sheet-foot { display: flex; justify-content: flex-end; gap: 8px; padding-top: 12px; margin-top: 6px; border-top: 1px solid var(--line); }
+
+/* ------------------------------------------------------------ reviews -- */
+.rev { padding: 10px 0; border-top: 1px solid var(--line); }
+.rev:first-child { border-top: 0; }
+.rev-top { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; font-size: .9em; }
+.rev-note { margin: 3px 0 0; font-size: .78em; color: var(--muted); line-height: 1.45; }
+.rev-foot { display: flex; gap: 8px; margin-top: 6px; }
+.rev-empty { padding: 28px 0; text-align: center; color: var(--muted); font-size: .85em; line-height: 1.7; }
+
+/* -------------------------------------------------------------- voice -- */
+.voice {
+  position: fixed; inset: 0; z-index: 30; display: flex; flex-direction: column;
+  align-items: center; justify-content: space-between; gap: 10px;
+  padding: calc(18px + env(safe-area-inset-top)) 20px calc(22px + env(safe-area-inset-bottom));
+  background: radial-gradient(120% 80% at 50% 0%, #1b2b52 0%, #0b0f16 62%);
+  color: #eef2f8; animation: fade .25s ease both;
+}
+.voice-head { width: 100%; display: flex; align-items: center; justify-content: space-between; }
+.voice-head span { font-size: .8em; color: #9fb0c9; }
+.voice-close { border: 0; background: rgba(255,255,255,.1); color: #dfe7f4; width: 34px; height: 34px; border-radius: 50%; font-size: 15px; cursor: pointer; }
+.voice-mid { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; width: 100%; }
+.orb {
+  position: relative; width: 148px; height: 148px; border-radius: 50%;
+  background: radial-gradient(circle at 34% 30%, #6ea8ff, #2f6bea 58%, #1b3f96);
+  box-shadow: 0 0 0 0 rgba(91,140,255,.4); display: grid; place-items: center;
+  transition: transform .3s ease;
+}
+.orb::before, .orb::after {
+  content: ""; position: absolute; inset: -10px; border-radius: 50%;
+  border: 1px solid rgba(120,165,255,.28); animation: ripple 2.6s infinite ease-out;
+}
+.orb::after { animation-delay: 1.3s; }
+@keyframes ripple { 0% { transform: scale(.9); opacity: .8; } 100% { transform: scale(1.5); opacity: 0; } }
+.orb.listening { animation: breathe 1.9s infinite ease-in-out; }
+.orb.thinking { animation: none; opacity: .92; }
+.orb.speaking { animation: breathe 1.1s infinite ease-in-out; }
+@keyframes breathe { 0%,100% { transform: scale(1); } 50% { transform: scale(1.06); } }
+.orb svg { width: 46px; height: 46px; color: #fff; opacity: .95; }
+.voice-status { font-size: .92em; color: #cfdcf0; letter-spacing: .04em; }
+.voice-card { width: 100%; max-height: 34vh; overflow-y: auto; padding: 12px 14px; border-radius: 14px; background: rgba(255,255,255,.06); font-size: .86em; line-height: 1.55; color: #dbe5f4; }
+.voice-card .q { color: #9fb0c9; font-size: .9em; margin: 0 0 6px; }
+.voice-card .a { margin: 0; }
+.voice-tip { font-size: .74em; color: #8a9bb5; text-align: center; line-height: 1.6; }
+
+/* -------------------------------------------------------------- setup -- */
+.setup {
+  position: fixed; inset: 0; z-index: 40; display: flex; align-items: flex-start; justify-content: center;
+  padding: calc(16px + env(safe-area-inset-top)) 16px calc(46vh + env(safe-area-inset-bottom));
+  background: var(--bg); overflow-y: auto; -webkit-overflow-scrolling: touch;
+}
+.setup-card { width: 100%; max-width: 430px; padding: 20px 18px; border-radius: 18px; background: var(--card); box-shadow: var(--shadow); }
+.setup-card h2 { margin: 0 0 5px; font-size: 1.1em; }
+.setup-hint { margin: 0 0 14px; font-size: .8em; line-height: 1.55; color: var(--muted); }
+.setup-hint code { padding: 1px 4px; border-radius: 4px; background: var(--layer); font-size: .95em; }
+.field { display: flex; flex-direction: column; gap: 5px; margin-bottom: 11px; }
+.field span { font-size: .78em; font-weight: 650; color: var(--muted); }
+.field input {
+  height: 44px; padding: 0 12px; border: 1px solid var(--line); border-radius: 12px;
+  background: var(--bg); color: var(--text); font: inherit; font-size: .95em; outline: none;
+}
 .field input:focus { border-color: var(--brand); }
-.setup-save { width: 100%; height: 46px; margin-top: 4px; border: 0; border-radius: 14px; background: var(--brand); color: #fff; font: inherit; font-size: 15px; font-weight: 650; cursor: pointer; }
-.setup-save:disabled { opacity: .6; }
-.setup-error { margin: 12px 0 0; padding: 9px 11px; border: 1px solid var(--err); border-radius: 10px; color: var(--err); font-size: 13px; line-height: 1.5; }
-.setup-help { margin: 14px 0 0; font-size: 12px; line-height: 1.5; color: var(--muted); }
-.advanced { margin: 4px 0 12px; border-top: 1px dashed var(--line); padding-top: 10px; }
-.advanced summary { font-size: 12.5px; color: var(--muted); cursor: pointer; margin-bottom: 10px; }
-.toast { position: fixed; left: 50%; bottom: calc(78px + env(safe-area-inset-bottom)); z-index: 30; max-width: 88vw; padding: 10px 14px; border-radius: 12px; background: rgba(20,24,31,.94); color: #fff; font-size: 13px; line-height: 1.5; transform: translateX(-50%); box-shadow: 0 8px 24px rgba(0,0,0,.3); }
+.setup-save {
+  width: 100%; height: 46px; margin-top: 4px; border: 0; border-radius: 13px;
+  background: var(--brand); color: #fff; font: inherit; font-size: .95em; font-weight: 650; cursor: pointer;
+}
+.setup-save:active { transform: scale(.98); }
+.setup-error { margin: 10px 0 0; padding: 8px 10px; border: 1px solid var(--err); border-radius: 10px; color: var(--err); font-size: .8em; line-height: 1.5; }
+.setup-help { margin: 12px 0 0; font-size: .74em; line-height: 1.5; color: var(--muted); }
+.advanced { margin: 2px 0 10px; border-top: 1px dashed var(--line); padding-top: 9px; }
+.advanced summary { font-size: .78em; color: var(--muted); cursor: pointer; margin-bottom: 9px; }
+
+/* -------------------------------------------------------------- toast -- */
+.toast {
+  position: fixed; left: 50%; bottom: calc(76px + env(safe-area-inset-bottom)); z-index: 50;
+  max-width: 86vw; padding: 9px 13px; border-radius: 11px; background: rgba(18,22,29,.95); color: #fff;
+  font-size: .8em; line-height: 1.5; transform: translateX(-50%);
+  box-shadow: 0 8px 24px rgba(0,0,0,.32); animation: rise .2s ease both;
+}
+/* ------------------------------------------------------------ 3D 小人 -- */
+.doll { position: relative; width: 100%; aspect-ratio: 5 / 6; }
+.doll .d-body { position: absolute; inset: 0; }
+.d-head {
+  position: absolute; left: 50%; top: 7%; width: 63%; aspect-ratio: 1 / 1.08;
+  transform: translateX(-50%); transform-origin: 50% 84%;
+  border-radius: 48% 48% 45% 45% / 52% 52% 48% 48%;
+  background: radial-gradient(circle at 38% 32%, #fcdcc0 0%, #f3c6a4 55%, #e2a982 100%);
+  box-shadow: inset -5px -7px 12px rgba(150,90,60,.16), inset 3px 4px 8px rgba(255,255,255,.45);
+  transition: transform .45s cubic-bezier(.2,.8,.3,1);
+  z-index: 2;
+}
+.doll.talking .d-head { animation: dollNod 2.6s infinite ease-in-out; }
+@keyframes dollNod {
+  0%, 100% { transform: translateX(-50%) rotate(0deg); }
+  32% { transform: translateX(-50%) rotate(-3.2deg); }
+  66% { transform: translateX(-50%) rotate(2.4deg); }
+}
+.d-hair {
+  position: absolute; left: -7%; top: -12%; width: 114%; height: 46%;
+  border-radius: 54% 54% 38% 38% / 74% 74% 26% 26%;
+  background: linear-gradient(158deg, #3b2c26, #201715 72%);
+  z-index: 5;
+}
+.d-hair::after {
+  content: ""; position: absolute; left: 6%; bottom: -8%; width: 88%; height: 46%;
+  background: linear-gradient(158deg, #3b2c26, #221917);
+  clip-path: polygon(0 0, 100% 0, 97% 74%, 78% 34%, 60% 84%, 42% 30%, 22% 80%, 3% 32%);
+}
+.d-ear { position: absolute; top: 44%; width: 13%; height: 19%; background: #eec0a0; border-radius: 50%; z-index: 1; }
+.d-ear.l { left: -7%; } .d-ear.r { right: -7%; }
+.d-face { position: absolute; inset: 0; z-index: 4; }
+.d-brow { position: absolute; top: 35%; width: 20%; height: 4.5%; background: #2b1e1a; border-radius: 999px; }
+.d-brow.l { left: 20%; transform: rotate(-6deg); } .d-brow.r { right: 20%; transform: rotate(6deg); }
+.d-eye {
+  position: absolute; top: 43%; width: 15%; height: 11%; background: #fff; border-radius: 50%;
+  overflow: hidden; box-shadow: inset 0 0 0 1px rgba(40,30,25,.18);
+  animation: dollBlink 5.2s infinite;
+}
+.d-eye.l { left: 19%; } .d-eye.r { right: 19%; }
+.d-eye::after { content: ""; position: absolute; left: 26%; top: 14%; width: 48%; height: 72%; background: #2f2a26; border-radius: 50%; }
+.d-eye::before { content: ""; position: absolute; left: 34%; top: 20%; width: 18%; height: 22%; background: #fff; border-radius: 50%; z-index: 2; }
+@keyframes dollBlink { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(.08); } }
+.d-glass {
+  position: absolute; top: 37%; width: 25%; height: 21%; border: 2.4px solid #23262b;
+  border-radius: 9px; background: rgba(190,215,255,.16); z-index: 6;
+}
+.d-glass.l { left: 15%; } .d-glass.r { right: 15%; }
+.d-bridge { position: absolute; top: 45%; left: 40%; width: 20%; height: 2.4px; background: #23262b; z-index: 6; }
+.d-nose { position: absolute; top: 54%; left: 50%; width: 9%; height: 9%; transform: translateX(-50%); background: #e2ab88; border-radius: 50% 50% 60% 60%; }
+.d-mouth {
+  position: absolute; left: 50%; top: 70%; width: 24%; height: 6%;
+  transform: translate(-50%, -50%); background: #7d3040; border-radius: 999px;
+  overflow: hidden; transition: width .07s linear, height .07s linear, border-radius .07s linear;
+  box-shadow: inset 0 -1px 2px rgba(0,0,0,.25);
+}
+.d-teeth { position: absolute; left: 8%; right: 8%; top: 0; height: 30%; background: #fff; border-radius: 0 0 45% 45%; }
+.d-torso {
+  position: absolute; left: 50%; bottom: 0; width: 92%; height: 42%; transform: translateX(-50%);
+  border-radius: 42% 42% 8% 8% / 60% 60% 6% 6%;
+  background: linear-gradient(180deg, #3f78dd 0%, #2f63c9 100%);
+  box-shadow: inset 0 6px 10px rgba(255,255,255,.12);
+  z-index: 1;
+}
+.d-collar {
+  position: absolute; left: 50%; top: -6%; width: 34%; height: 46%; transform: translateX(-50%);
+  background: #f3f6fb; clip-path: polygon(0 0, 100% 0, 50% 100%);
+}
+.d-stripe { position: absolute; top: 26%; width: 100%; height: 11%; background: #f3f6fb; opacity: .92; }
+
+/* 舞台 */
+.stage { position: relative; width: 62vw; max-width: 250px; aspect-ratio: 5 / 6; display: grid; place-items: center; }
+.stage::before, .stage::after {
+  content: ""; position: absolute; left: 50%; top: 44%; width: 128%; aspect-ratio: 1;
+  transform: translate(-50%, -50%); border-radius: 50%;
+  border: 1px solid rgba(120,165,255,.22);
+}
+.stage.speaking::before { animation: ripple 2.2s infinite ease-out; }
+.stage.speaking::after { animation: ripple 2.2s .9s infinite ease-out; }
+.stage.listening::before { animation: ripple 2.8s infinite ease-out; }
+@keyframes ripple { 0% { transform: translate(-50%,-50%) scale(.72); opacity: .7; } 100% { transform: translate(-50%,-50%) scale(1.18); opacity: 0; } }
+.doll.big { filter: drop-shadow(0 18px 30px rgba(0,0,0,.45)); }
+.avatar.doll-avatar { background: transparent; width: 34px; height: 34px; border-radius: 10px; overflow: hidden; }
+.avatar.doll-avatar .doll { width: 34px; height: 34px; }
+
+@media (max-width: 360px) { .brand p { display: none; } }
 @media (min-width: 720px) {
-  .flow, .composer, .top { padding-left: max(14px, calc((100vw - 720px) / 2)); padding-right: max(14px, calc((100vw - 720px) / 2)); }
-  .sheet { align-items: center; }
+  .top, .flow, .topics, .composer { padding-left: max(12px, calc((100vw - 720px) / 2)); padding-right: max(12px, calc((100vw - 720px) / 2)); }
+  .overlay { align-items: center; }
   .sheet-card { border-radius: 20px; }
 }
 </style>
@@ -117,27 +357,40 @@ body { display: flex; flex-direction: column; height: 100vh; height: 100dvh; ove
   <header class="top">
     <div class="brand">
       <span class="mark" aria-hidden="true">
-        <svg viewBox="0 0 24 24" width="20" height="20" fill="none">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none">
           <path d="M4.5 6.2A2.7 2.7 0 0 1 7.2 3.5h9.6a2.7 2.7 0 0 1 2.7 2.7v6.6a2.7 2.7 0 0 1-2.7 2.7H9.6l-3.9 3.2a.8.8 0 0 1-1.3-.6v-3.1a2.7 2.7 0 0 1-1-2.1z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
           <path d="M8 8h8M8 11.4h5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
         </svg>
       </span>
       <div class="brand-text">
         <h1>英语对话教练</h1>
-        <p>英语聊天 · 中文标注 · 顺手纠错 · v4</p>
+        <p>英语聊天 · 中文标注 · 顺手纠错 · v6</p>
       </div>
     </div>
-    <div class="actions">
-      <button id="btn-gloss" class="chip" type="button" aria-pressed="true">中文标注</button>
-      <button id="btn-settings" class="chip" type="button">设置</button>
+    <div class="tools">
+      <button id="btn-gloss" class="icon-btn on" type="button" aria-pressed="true" title="中文标注" aria-label="中文标注">
+        <svg viewBox="0 0 24 24" width="19" height="19" fill="none"><path d="M4 6h9M8.5 4v2M6 6c0 4 3 7 6.5 8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M13 20l3.6-9L20.2 20M14.3 17.2h4.6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <button id="btn-voice" class="icon-btn" type="button" title="语音对话" aria-label="语音对话">
+        <svg viewBox="0 0 24 24" width="19" height="19" fill="none"><path d="M4 13.5v-1a8 8 0 0 1 16 0v1" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><rect x="2.6" y="12.6" width="4.2" height="6.4" rx="2.1" stroke="currentColor" stroke-width="1.6"/><rect x="17.2" y="12.6" width="4.2" height="6.4" rx="2.1" stroke="currentColor" stroke-width="1.6"/></svg>
+      </button>
+      <button id="btn-review" class="icon-btn" type="button" title="错句复习本" aria-label="错句复习本">
+        <svg viewBox="0 0 24 24" width="19" height="19" fill="none"><path d="M5 4.5h9.5A3.5 3.5 0 0 1 18 8v11.5H8.2A3.2 3.2 0 0 1 5 16.3z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M8.4 8.4h6M8.4 12h4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+        <span id="review-badge" class="badge" hidden>0</span>
+      </button>
+      <button id="btn-settings" class="icon-btn" type="button" title="设置" aria-label="设置">
+        <svg viewBox="0 0 24 24" width="19" height="19" fill="none"><circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="1.6"/><path d="M12 3.4v2.2M12 18.4v2.2M4.9 7.9l1.9 1.1M17.2 15l1.9 1.1M4.9 16.1l1.9-1.1M17.2 9l1.9-1.1" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+      </button>
     </div>
   </header>
 
   <main id="flow" class="flow" aria-live="polite"></main>
 
+  <div id="topics" class="topics"></div>
+
   <footer class="composer">
-    <button id="btn-mic" class="mic" type="button" aria-label="语音输入">
-      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" aria-hidden="true">
+    <button id="btn-mic" class="mic" type="button" aria-label="说话">
+      <svg viewBox="0 0 24 24" width="19" height="19" fill="none" aria-hidden="true">
         <rect x="9" y="3.2" width="6" height="10.6" rx="3" stroke="currentColor" stroke-width="1.6"/>
         <path d="M5.6 11.2a6.4 6.4 0 0 0 12.8 0" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
         <path d="M12 17.6V21" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
@@ -147,43 +400,40 @@ body { display: flex; flex-direction: column; height: 100vh; height: 100dvh; ove
     <button id="btn-send" class="send" type="button">发送</button>
   </footer>
 
-  <div id="sheet" class="sheet" hidden>
+  <div id="voice" class="voice" hidden>
+    <div class="voice-head">
+      <span>语音对话</span>
+      <button id="voice-close" class="voice-close" type="button" aria-label="结束">✕</button>
+    </div>
+    <div class="voice-mid">
+      <div id="orb" class="stage">
+        <div id="bigdoll" class="doll big"></div>
+      </div>
+      <div id="voice-status" class="voice-status">正在听你说…</div>
+      <div id="voice-card" class="voice-card" hidden>
+        <p id="voice-q" class="q"></p>
+        <p id="voice-a" class="a"></p>
+      </div>
+    </div>
+    <p id="voice-tip" class="voice-tip">直接说英语，说完停一下，我会接话并念出来。<br>有回声说明声音被自己听到了，把音量调小一点。</p>
+  </div>
+
+  <div id="sheet" class="overlay" hidden>
     <div class="sheet-card">
       <div class="sheet-head">
-        <h2>设置</h2>
+        <h2 id="sheet-title">设置</h2>
         <button id="btn-close-sheet" class="icon-btn" type="button" aria-label="关闭">
           <svg viewBox="0 0 24 24" width="16" height="16" fill="none"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
         </button>
       </div>
-      <div class="sheet-row">
-        <span class="sheet-label">朗读语速</span>
-        <input id="rate" class="range" type="range" min="0.5" max="1.5" step="0.05" value="0.95">
-        <span id="rate-value" class="sheet-value">0.95×</span>
-        <button id="btn-preview" class="chip" type="button">试听</button>
-      </div>
-      <label class="sheet-row toggle">
-        <input id="auto-speak" type="checkbox">
-        <span>回复后自动朗读</span>
-      </label>
-      <div class="sheet-row column">
-        <span class="sheet-label">接口</span>
-        <p id="status" class="sheet-status">—</p>
-      </div>
-      <div class="sheet-row column">
-        <span class="sheet-label">语音输入</span>
-        <p id="voice-status" class="sheet-status">—</p>
-      </div>
-      <div class="sheet-row sheet-foot">
-        <button id="btn-change-key" class="chip" type="button">换 key / 接口</button>
-        <button id="btn-clear" class="chip danger" type="button">清空记录</button>
-      </div>
+      <div id="sheet-body"></div>
     </div>
   </div>
 
   <form id="setup" class="setup" hidden>
     <div class="setup-card">
       <h2>先填一个 API key</h2>
-      <p class="setup-hint">key 只存在这台手机的浏览器里，不会发给别人。填一次就够了。</p>
+      <p class="setup-hint">key 只存在这台手机的浏览器里。填一次就够了。</p>
       <label class="field"><span>API key</span>
         <input id="setup-key" type="password" spellcheck="false" autocomplete="off" placeholder="sk-...">
       </label>
@@ -199,8 +449,7 @@ body { display: flex; flex-direction: column; height: 100vh; height: 100dvh; ove
       <button id="setup-save" class="setup-save" type="submit">保存并开始</button>
       <p id="setup-error" class="setup-error" hidden></p>
       <p class="setup-help">没有 key？去 <b>platform.deepseek.com</b> → API keys 新建一个。</p>
-      <p class="setup-help">提示：如果在微信里打开的，点右上角「···」→「在浏览器打开」更稳。</p>
-      <p class="setup-help" style="opacity:.5">v3</p>
+      <p class="setup-help" style="opacity:.5">v6</p>
     </div>
   </form>
 
@@ -210,13 +459,18 @@ body { display: flex; flex-direction: column; height: 100vh; height: 100dvh; ove
 (function () {
   'use strict'
 
-  var STORAGE = 'englishCoach.v2'
+  var STORAGE = 'englishCoach.v5'
   var RATE_KEY = STORAGE + '.rate'
   var AUTO_KEY = STORAGE + '.autospeak'
   var GLOSS_KEY = STORAGE + '.gloss'
   var BASE_KEY = STORAGE + '.base'
   var MODEL_KEY = STORAGE + '.model'
+  var SIZE_KEY = STORAGE + '.size'
+  var THEME_KEY = STORAGE + '.theme'
+  var VOICE_KEY = STORAGE + '.voice'
+  var REVIEW_KEY = STORAGE + '.reviews'
   var MAX_TURNS = 16
+  var REVIEW_MAX = 120
 
   var DEFAULT_BASE = 'https://api.deepseek.com/v1'
   var DEFAULT_MODEL = 'deepseek-chat'
@@ -225,63 +479,269 @@ body { display: flex; flex-direction: column; height: 100vh; height: 100dvh; ove
     '你是 Lily，一位耐心、活泼的英语对话教练，正在用英语和一位中文母语的学习者聊天。',
     '',
     '规则：',
-    '1. 用自然、口语化的英语回应，难度控制在 CEFR A2–B1：句子短、词汇常用、不要长难句，每次回复 2–4 句。',
-    '2. 回复最后用一个简单的问题收尾，把话轮交还给学习者，让对话能聊下去。',
-    '3. 英语正文里绝对不要出现中文，也不要写「你可以这样说」之类的讲解；讲解只放在 corrections 里。',
+    '1. 用自然、口语化的英语回应，难度控制在 CEFR A2–B1：句子短、词汇常用，每次回复 2–4 句。',
+    '2. 回复最后用一个简单的问题收尾，把话轮交还给学习者。',
+    '3. 英语正文里绝对不要出现中文，也不要写讲解；中文只出现在 zh 和 note 字段里。',
     '4. 仔细检查学习者最新的一句话：语法、时态、冠词、介词、单复数、用词和搭配。只报真正影响表达的错误，最多 3 条。',
-    '5. 每个 corrections 条目：wrong 只摘学习者原句里出问题的那一小段，right 是改好的那一小段，note 用简体中文说明为什么，40 字以内、口语化。',
-    '6. 如果学习者最新那句英语没有明显错误，corrections 必须是空数组 []。',
-    '7. 如果学习者用中文说话，就温和地用英语回应并邀请他用英语再说一次，corrections 为空数组 []。',
-    '8. sentences 里每一条的 zh 是对应 en 的自然简体中文翻译（意译，别逐词硬翻）。',
+    '5. corrections 条目里，wrong 只摘学习者原句里出问题的那一小段，right 是改好的那一小段，note 用简体中文讲清为什么，40 字以内。',
+    '6. 如果学习者最新那句没有明显错误，corrections 用空数组 []。',
+    '7. better：再给一句「母语者更可能这么说」的完整句子（可以更自然、更地道），note 用中文说明相比原句改了什么、为什么更自然；如果原句已经很自然，就把 better 设为 null。',
+    '8. userZh：把学习者最新那句话按他想表达的意思翻译成自然中文（就算有语法错也要翻出他的意思）。',
+    '9. 如果学习者用中文说话，用英语温和回应并邀请他用英语再说一次，corrections 为空数组。',
+    '10. sentences 里每一条的 zh 是对应 en 的自然简体中文翻译（意译，别逐词硬翻）。',
     '',
-    '只输出一个 JSON 对象，不要 markdown 代码块，不要任何解释文字：',
-    '{"sentences":[{"en":"...","zh":"..."}],"corrections":[{"wrong":"...","right":"...","note":"..."}]}'
+    '只输出一个 JSON 对象，不要 markdown 代码块，不要解释文字：',
+    '{"sentences":[{"en":"...","zh":"..."}],"corrections":[{"wrong":"...","right":"...","note":"..."}],"better":{"en":"...","note":"..."},"userZh":"..."}'
   ].join('\n')
+
+  var SCENES = [
+    { name: '点餐', text: '在餐厅点餐，从打招呼到点饮料甜点' },
+    { name: '面试', text: '一场简单的英文面试，问我为什么想做这份工作' },
+    { name: '旅行', text: '在机场和酒店办入住，问我行程安排' },
+    { name: '闲聊', text: '随便聊聊周末计划和最近看的电影' },
+    { name: '工作', text: '跟同事开个短会，问我项目进度' },
+    { name: '看医生', text: '在诊所描述身体不舒服，问我症状' },
+    { name: '购物', text: '在商场买衣服，问我尺码和颜色偏好' }
+  ]
 
   var GREETING = {
     sentences: [
       { en: 'Hi! I am Lily, your English chat coach.', zh: '嗨！我是 Lily，你的英语对话教练。' },
-      { en: 'Tell me about your day — in English, one or two sentences is enough.', zh: '用英语跟我聊聊你今天过得怎么样，一两句就够。' }
+      { en: 'Tell me about your day — or tap a topic below to start.', zh: '用英语跟我聊聊今天，或者点下面的话题直接开聊。' }
     ],
     corrections: []
   }
 
+  var memoryPrefs = {}
+
   function $(id) { return document.getElementById(id) }
 
-  var flow = $('flow'), input = $('input'), sendButton = $('btn-send'), micButton = $('btn-mic')
-  var glossButton = $('btn-gloss'), settingsButton = $('btn-settings'), sheet = $('sheet')
-  var sheetClose = $('btn-close-sheet'), rateInput = $('rate'), rateValue = $('rate-value')
-  var previewButton = $('btn-preview'), autoSpeakInput = $('auto-speak')
-  var clearButton = $('btn-clear'), changeKeyButton = $('btn-change-key')
-  var statusText = $('status'), voiceText = $('voice-status'), toastBox = $('toast')
-  var setupBox = $('setup'), setupBase = $('setup-base'), setupModel = $('setup-model')
-  var setupKey = $('setup-key'), setupSave = $('setup-save'), setupError = $('setup-error')
-  var advancedBox = $('setup-advanced')
+  function readPref(key, fallback) {
+    if (Object.prototype.hasOwnProperty.call(memoryPrefs, key)) return memoryPrefs[key]
+    try {
+      var raw = window.localStorage.getItem(key)
+      if (raw === null) return fallback
+      return JSON.parse(raw)
+    } catch (e) { return fallback }
+  }
+
+  function writePref(key, value) {
+    memoryPrefs[key] = value
+    try { window.localStorage.setItem(key, JSON.stringify(value)) } catch (e) {}
+  }
+
+  function apiKey() {
+    if (typeof memoryPrefs.apiKey === 'string' && memoryPrefs.apiKey !== '') return memoryPrefs.apiKey
+    try { return window.localStorage.getItem(STORAGE + '.key') || '' } catch (e) { return '' }
+  }
+
+  function setApiKey(value) {
+    memoryPrefs.apiKey = value
+    try { window.localStorage.setItem(STORAGE + '.key', value) } catch (e) {}
+  }
+
+  function uid() { return 'm' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6) }
+  function clampRate(value) {
+    var n = Number(value)
+    if (!isFinite(n)) return 0.95
+    return Math.min(1.5, Math.max(0.5, Math.round(n * 100) / 100))
+  }
+  function apiBase() { return (readPref(BASE_KEY, DEFAULT_BASE) || DEFAULT_BASE).replace(/\/+$/, '') }
+  function apiModel() { return readPref(MODEL_KEY, DEFAULT_MODEL) || DEFAULT_MODEL }
+
+  var flowEl = $('flow')
+  var topicsEl = $('topics')
+  var inputEl = $('input')
+  var sendBtn = $('btn-send')
+  var micBtn = $('btn-mic')
+  var glossBtn = $('btn-gloss')
+  var voiceBtn = $('btn-voice')
+  var reviewBtn = $('btn-review')
+  var reviewBadge = $('review-badge')
+  var settingsBtn = $('btn-settings')
+
+  var voiceEl = $('voice'), orbEl = $('orb'), voiceStatusEl = $('voice-status')
+  var voiceCardEl = $('voice-card'), voiceQEl = $('voice-q'), voiceAEl = $('voice-a')
+  var voiceCloseBtn = $('voice-close')
+  var bigDoll = null
+
+  var sheetEl = $('sheet'), sheetTitleEl = $('sheet-title'), sheetBodyEl = $('sheet-body')
+  var sheetCloseBtn = $('btn-close-sheet')
+
+  var setupEl = $('setup'), setupKeyEl = $('setup-key'), setupBaseEl = $('setup-base')
+  var setupModelEl = $('setup-model'), setupSaveBtn = $('setup-save'), setupErrEl = $('setup-error')
+  var setupAdvEl = $('setup-advanced')
+
+  var toastEl = $('toast')
 
   var Recognition = window.SpeechRecognition || window.webkitSpeechRecognition
   var recognition = null
   var toastTimer = null
-  var memoryPrefs = {}
-
+  var autoSaveTimer = null
   var state = {
     messages: [],
+    reviews: [],
     pending: false,
     failure: '',
     showGloss: readPref(GLOSS_KEY, true) !== false,
     autoSpeak: readPref(AUTO_KEY, false) === true,
     rate: clampRate(readPref(RATE_KEY, 0.95)),
+    size: readPref(SIZE_KEY, 16),
+    theme: readPref(THEME_KEY, 'auto'),
+    voiceName: readPref(VOICE_KEY, ''),
     recording: false
   }
 
-  function uid() { return 'm' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7) }
-  function readPref(key, fallback) {
-    if (Object.prototype.hasOwnProperty.call(memoryPrefs, key)) return memoryPrefs[key]
-    try { var raw = window.localStorage.getItem(key); return raw === null ? fallback : JSON.parse(raw) } catch (e) { return fallback }
+  var voice = { active: false, phase: 'idle', restartTimer: null, unlocking: false }
+  var rowNodes = []
+  var thinkingNode = null
+  var errorNode = null
+
+  // ----------------------------------------------------------- 基础工具 --
+
+  function toast(message, ms) {
+    toastEl.textContent = message
+    toastEl.hidden = false
+    clearTimeout(toastTimer)
+    toastTimer = setTimeout(function () { toastEl.hidden = true }, ms || 2800)
   }
-  function writePref(key, value) {
-    memoryPrefs[key] = value
-    try { window.localStorage.setItem(key, JSON.stringify(value)) } catch (e) {}
+
+  function el(tag, cls, text) {
+    var n = document.createElement(tag)
+    if (cls) n.className = cls
+    if (text !== undefined && text !== null) n.textContent = text
+    return n
   }
+
+  function looksEnglish(text) { return /[A-Za-z]{2,}/.test(String(text || '')) }
+
+  // ------------------------------------------------------------ 3D 小人 --
+
+  function buildDoll() {
+    var doll = el('div', 'doll')
+    doll.innerHTML =
+      '<div class="d-body">' +
+        '<div class="d-torso"><i class="d-collar"></i><i class="d-stripe"></i></div>' +
+        '<div class="d-head">' +
+          '<i class="d-ear l"></i><i class="d-ear r"></i>' +
+          '<div class="d-face">' +
+            '<i class="d-brow l"></i><i class="d-brow r"></i>' +
+            '<i class="d-eye l"></i><i class="d-eye r"></i>' +
+            '<i class="d-nose"></i>' +
+            '<i class="d-mouth"><b class="d-teeth"></b></i>' +
+          '</div>' +
+          '<i class="d-hair"></i>' +
+          '<i class="d-glass l"></i><i class="d-glass r"></i><i class="d-bridge"></i>' +
+        '</div>' +
+      '</div>'
+    doll._mouth = doll.querySelector ? doll.querySelector('.d-mouth') : null
+    return doll
+  }
+
+  var VISEMES = {
+    open: { w: 32, h: 17, r: 9 },
+    mid: { w: 27, h: 10, r: 6 },
+    wide: { w: 33, h: 6, r: 3 },
+    round: { w: 19, h: 15, r: 10 },
+    small: { w: 15, h: 12, r: 8 },
+    closed: { w: 23, h: 3, r: 2 }
+  }
+
+  function visemeForWord(word) {
+    var w = String(word || '').toLowerCase().replace(/[^a-z']/g, '')
+    var found = w.match(/[aeiou]+/)
+    if (!found) return 'closed'
+    var v = found[0].charAt(0)
+    if (v === 'a') return 'open'
+    if (v === 'e') return 'mid'
+    if (v === 'i' || v === 'y') return 'wide'
+    if (v === 'o') return 'round'
+    return 'small'
+  }
+
+  var lip = { timer: null, doll: null, words: [], index: 0 }
+
+  function paintMouth(doll, shape) {
+    if (!doll || !doll._mouth) return
+    doll._mouth.style.width = shape.w + '%'
+    doll._mouth.style.height = shape.h + '%'
+    doll._mouth.style.borderRadius = shape.r + 'px'
+  }
+
+  function stopLip() {
+    clearTimeout(lip.timer)
+    lip.timer = null
+    if (lip.doll) {
+      paintMouth(lip.doll, VISEMES.closed)
+      if (lip.doll.classList) lip.doll.classList.remove('talking')
+    }
+    lip.doll = null
+    lip.words = []
+    lip.index = 0
+  }
+
+  function stepLip() {
+    if (!lip.doll) return
+    var word = lip.words[lip.index] || ''
+    paintMouth(lip.doll, VISEMES[visemeForWord(word)] || VISEMES.mid)
+    var letters = word.replace(/[^a-z]/gi, '').length
+    var dur = Math.max(85, Math.min(340, letters * 50)) / Math.max(0.5, Number(state.rate) || 1)
+    lip.index += 1
+    if (lip.index >= lip.words.length) lip.index = 0
+    lip.timer = setTimeout(stepLip, dur)
+  }
+
+  function startLip(doll, text) {
+    stopLip()
+    if (!doll || !text) return
+    var words = String(text).split(/\s+/).filter(function (w) { return /[a-z]/i.test(w) })
+    if (words.length === 0) return
+    lip.doll = doll
+    lip.words = words
+    lip.index = 0
+    if (doll.classList) doll.classList.add('talking')
+    stepLip()
+  }
+
+  // ---------------------------------------------------------------- 音色 --
+
+  function englishVoices() {
+    var voices = []
+    try { voices = window.speechSynthesis.getVoices() || [] } catch (e) {}
+    return voices.filter(function (v) { return /^en/i.test(v.lang || '') })
+  }
+
+  function pickVoice() {
+    var list = englishVoices()
+    if (list.length === 0) return null
+    if (state.voiceName) {
+      for (var i = 0; i < list.length; i += 1) if (list[i].name === state.voiceName) return list[i]
+    }
+    var preferred = ['Samantha', 'Ava', 'Allison', 'Susan', 'Karen', 'Serena', 'Moira', 'Tessa', 'Google US English', 'Natural']
+    for (var p = 0; p < preferred.length; p += 1) {
+      for (var j = 0; j < list.length; j += 1) {
+        if (String(list[j].name).indexOf(preferred[p]) >= 0) return list[j]
+      }
+    }
+    for (var k = 0; k < list.length; k += 1) if (/en[-_]US/i.test(list[k].lang)) return list[k]
+    return list[0]
+  }
+
+  function applyTheme() {
+    document.documentElement.setAttribute('data-theme', state.theme)
+    var size = Number(state.size)
+    if (!isFinite(size) || size < 13 || size > 24) size = 16
+    document.documentElement.style.setProperty('--fs', size + 'px')
+  }
+
+  function applyGloss() {
+    document.documentElement.classList.toggle('gloss-off', !state.showGloss)
+    glossBtn.classList.toggle('on', state.showGloss)
+    glossBtn.setAttribute('aria-pressed', state.showGloss ? 'true' : 'false')
+  }
+
+  // ---------------------------------------------------------------- 存储 --
+
   function loadMessages() {
     try {
       var raw = window.localStorage.getItem(STORAGE)
@@ -292,69 +752,48 @@ body { display: flex; flex-direction: column; height: 100vh; height: 100dvh; ove
     } catch (e) { return [] }
   }
   function saveMessages() {
-    try { window.localStorage.setItem(STORAGE, JSON.stringify(state.messages.slice(-60))) } catch (e) {}
+    try { window.localStorage.setItem(STORAGE, JSON.stringify(state.messages.slice(-80))) } catch (e) {}
   }
-  function clampRate(value) {
-    var number = Number(value)
-    if (!isFinite(number)) return 0.95
-    return Math.min(1.5, Math.max(0.5, Math.round(number * 100) / 100))
+  function loadReviews() {
+    var list = readPref(REVIEW_KEY, [])
+    return Array.isArray(list) ? list : []
   }
-  function apiBase() { return (readPref(BASE_KEY, DEFAULT_BASE) || DEFAULT_BASE).replace(/\/+$/, '') }
-  function apiModel() { return readPref(MODEL_KEY, DEFAULT_MODEL) || DEFAULT_MODEL }
-  function apiKey() {
-    if (typeof memoryPrefs.apiKey === 'string' && memoryPrefs.apiKey !== '') return memoryPrefs.apiKey
-    try { return window.localStorage.getItem(STORAGE + '.key') || '' } catch (e) { return '' }
+  function saveReviews() {
+    writePref(REVIEW_KEY, state.reviews.slice(-REVIEW_MAX))
+    updateReviewBadge()
   }
-  function setApiKey(value) {
-    memoryPrefs.apiKey = value
-    try { window.localStorage.setItem(STORAGE + '.key', value) } catch (e) {}
+  function updateReviewBadge() {
+    var count = state.reviews.length
+    if (count > 0) { reviewBadge.textContent = String(count > 99 ? '99+' : count); reviewBadge.hidden = false }
+    else reviewBadge.hidden = true
   }
 
-  function el(tag, className, text) {
-    var node = document.createElement(tag)
-    if (className) node.className = className
-    if (text !== undefined && text !== null) node.textContent = text
-    return node
-  }
-  function toast(message, ms) {
-    toastBox.textContent = message
-    toastBox.hidden = false
-    clearTimeout(toastTimer)
-    toastTimer = setTimeout(function () { toastBox.hidden = true }, ms || 3200)
-  }
-  function looksEnglish(text) { return /[A-Za-z]{2,}/.test(String(text || '')) }
+  // ---------------------------------------------------------------- 渲染 --
 
-  function render() {
-    flow.textContent = ''
-    state.messages.forEach(function (message, index) {
-      if (message.role === 'user') { flow.appendChild(userRow(message)); return }
-      var previous = state.messages[index - 1]
-      var praised = (message.corrections || []).length === 0 && previous && previous.role === 'user' &&
-        looksEnglish(previous.text) && String(previous.text).trim().length > 6
-      flow.appendChild(coachRow(message, praised))
-    })
-    if (state.pending) flow.appendChild(thinkingRow())
-    if (state.failure) flow.appendChild(el('div', 'error', state.failure))
-    requestAnimationFrame(function () { flow.scrollTop = flow.scrollHeight })
-    syncComposer()
+  function clearFlow() {
+    flowEl.textContent = ''
+    rowNodes = []
+    thinkingNode = null
+    errorNode = null
   }
 
-  function userRow(message) {
-    var row = el('div', 'row user')
-    row.appendChild(el('div', 'bubble', message.text))
-    return row
-  }
-
-  function coachRow(message, praised) {
+  function buildCoachRow(message) {
     var row = el('div', 'row coach')
-    row.appendChild(el('div', 'avatar', 'L'))
+    var avatar = el('div', 'avatar doll-avatar')
+    var doll = buildDoll()
+    avatar.appendChild(doll)
+    row.appendChild(avatar)
     var body = el('div', 'body')
-    ;(message.sentences || []).forEach(function (sentence) {
+    var sentences = message.sentences || []
+    sentences.forEach(function (s) {
       var block = el('div', 'sentence')
-      block.appendChild(el('p', 'en', sentence.en))
-      if (state.showGloss && sentence.zh) block.appendChild(el('p', 'zh', sentence.zh))
+      var en = el('p', 'en', s.en)
+      en.addEventListener('click', function () { speak(s.en) })
+      block.appendChild(en)
+      if (s.zh) block.appendChild(el('p', 'zh', s.zh))
       body.appendChild(block)
     })
+
     var corrections = message.corrections || []
     if (corrections.length > 0) {
       var card = el('div', 'fix')
@@ -368,114 +807,213 @@ body { display: flex; flex-direction: column; height: 100vh; height: 100dvh; ove
         card.appendChild(line)
       })
       body.appendChild(card)
-    } else if (praised) {
+    }
+
+    if (message.better && message.better.en) {
+      var better = el('div', 'better')
+      better.appendChild(el('div', 'better-head', '更自然的说法'))
+      better.appendChild(el('div', 'better-en', message.better.en))
+      if (message.better.note) better.appendChild(el('div', 'better-note', message.better.note))
+      body.appendChild(better)
+    }
+
+    if (corrections.length === 0 && message.praised) {
       body.appendChild(el('div', 'praise', '这句没问题 👍'))
     }
-    var english = (message.sentences || []).map(function (item) { return item.en }).join(' ')
+
+    var english = sentences.map(function (item) { return item.en }).join(' ')
     var speakBtn = el('button', 'speak')
     speakBtn.type = 'button'
     var svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
-    svg.setAttribute('viewBox', '0 0 24 24'); svg.setAttribute('width', '14'); svg.setAttribute('height', '14'); svg.setAttribute('fill', 'none')
+    svg.setAttribute('viewBox', '0 0 24 24')
+    svg.setAttribute('width', '13')
+    svg.setAttribute('height', '13')
+    svg.setAttribute('fill', 'none')
     svg.innerHTML = '<path d="M4 9.5v5h3.3L12 18.4V5.6L7.3 9.5z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M15.5 9a4 4 0 0 1 0 6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M18 6.5a7.5 7.5 0 0 1 0 11" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>'
     speakBtn.appendChild(svg)
     speakBtn.appendChild(el('span', null, '朗读'))
-    speakBtn.addEventListener('click', function () { speak(english) })
+    speakBtn.addEventListener('click', function () { speak(english, { doll: doll }) })
     body.appendChild(speakBtn)
+
     row.appendChild(body)
     return row
   }
 
-  function thinkingRow() {
-    var row = el('div', 'row coach')
-    row.appendChild(el('div', 'avatar', 'L'))
-    var box = el('div', 'thinking')
-    box.appendChild(el('span', 'dot')); box.appendChild(el('span', 'dot')); box.appendChild(el('span', 'dot'))
-    row.appendChild(box)
-    return row
+  function buildUserRow(message) {
+    var wrap = el('div', 'row user')
+    var col = el('div')
+    col.style.display = 'flex'
+    col.style.flexDirection = 'column'
+    col.style.alignItems = 'flex-end'
+    col.style.maxWidth = '86%'
+    var bubble = el('div', 'user-bubble', message.text)
+    col.appendChild(bubble)
+    if (message.zh) col.appendChild(el('div', 'user-zh', message.zh))
+    wrap.appendChild(col)
+    return wrap
+  }
+
+  function buildRow(message) {
+    return message.role === 'user' ? buildUserRow(message) : buildCoachRow(message)
+  }
+
+  function appendRow(message) {
+    var node = buildRow(message)
+    flowEl.appendChild(node)
+    rowNodes.push(node)
+    return node
+  }
+
+  function rebuild() {
+    clearFlow()
+    state.messages.forEach(appendRow)
+    scrollToEnd()
+  }
+
+  function scrollToEnd(smooth) {
+    var top = flowEl.scrollHeight
+    if (smooth === false) { flowEl.scrollTop = top; return }
+    flowEl.scrollTo ? flowEl.scrollTo({ top: top, behavior: 'smooth' }) : (flowEl.scrollTop = top)
+  }
+
+  function renderThinking(on) {
+    if (on) {
+      if (thinkingNode) return
+      thinkingNode = el('div', 'row coach')
+      thinkingNode.appendChild(el('div', 'avatar', 'L'))
+      var box = el('div', 'thinking')
+      box.appendChild(el('span', 'dot'))
+      box.appendChild(el('span', 'dot'))
+      box.appendChild(el('span', 'dot'))
+      thinkingNode.appendChild(box)
+      flowEl.appendChild(thinkingNode)
+      scrollToEnd()
+    } else if (thinkingNode) {
+      flowEl.removeChild(thinkingNode)
+      thinkingNode = null
+    }
+  }
+
+  function renderError(message) {
+    if (errorNode) { flowEl.removeChild(errorNode); errorNode = null }
+    if (!message) return
+    errorNode = el('div', 'error', message)
+    flowEl.appendChild(errorNode)
+    scrollToEnd()
   }
 
   function syncComposer() {
-    sendButton.disabled = state.pending || state.recording || input.value.trim().length === 0
-    sendButton.textContent = state.pending ? '回复中' : '发送'
-    micButton.classList.toggle('recording', state.recording)
-    glossButton.setAttribute('aria-pressed', state.showGloss ? 'true' : 'false')
+    var hasText = inputEl.value.trim().length > 0
+    sendBtn.disabled = state.pending || state.recording || !hasText
+    sendBtn.textContent = state.pending ? '回复中' : '发送'
+    micBtn.classList.toggle('recording', state.recording)
   }
 
   function autosize() {
-    input.style.height = 'auto'
-    input.style.height = Math.min(120, input.scrollHeight || 42) + 'px'
+    inputEl.style.height = 'auto'
+    inputEl.style.height = Math.min(116, inputEl.scrollHeight || 40) + 'px'
   }
 
-  // ---------------------------------------------------------------- chat --
+  // ---------------------------------------------------------------- 话题 --
 
-  function submit(raw) {
-    var text = String(raw === undefined ? input.value : raw).trim()
-    if (text.length === 0 || state.pending) return
-    if (apiKey() === '') { openSetup(); return }
-
-    state.messages.push({ role: 'user', text: text, at: Date.now() })
-    state.failure = ''
-    state.pending = true
-    input.value = ''
-    autosize()
-    render()
-
-    var turns = state.messages.slice(-MAX_TURNS).map(function (message) {
-      if (message.role === 'user') return { role: 'learner', text: message.text }
-      return { role: 'coach', text: (message.sentences || []).map(function (item) { return item.en }).join(' ') }
+  function renderTopics() {
+    topicsEl.textContent = ''
+    SCENES.forEach(function (scene) {
+      var b = el('button', 'topic', scene.name)
+      b.type = 'button'
+      b.addEventListener('click', function () { startScene(scene) })
+      topicsEl.appendChild(b)
     })
+  }
 
-    var transcript = turns.length === 1 && turns[0].role === 'learner'
-      ? '学习者刚刚说：\n' + turns[0].text + '\n\n请接着对话，并给出这一句的纠错。'
-      : ['下面是到目前为止的对话记录（最后一条是学习者刚说的话）：']
-          .concat(turns.map(function (t) { return (t.role === 'learner' ? '学习者：' : 'Lily：') + t.text }))
-          .concat(['', '请接着聊：用英语回应学习者最后那句话，并给出它的纠错。']).join('\n')
+  // ---------------------------------------------------------------- 语音 --
 
-    fetch(apiBase() + '/chat/completions', {
+  function hasSpeech() {
+    return Boolean(window.speechSynthesis) && typeof SpeechSynthesisUtterance === 'function'
+  }
+
+  function stopSpeaking() {
+    stopLip()
+    if (window.speechSynthesis) {
+      try { window.speechSynthesis.cancel() } catch (e) {}
+    }
+  }
+
+  function speak(text, options) {
+    var opts = typeof options === 'function' ? { onEnd: options } : (options || {})
+    var spoken = String(text || '').trim()
+    if (spoken === '') { if (opts.onEnd) opts.onEnd(); return }
+    if (!hasSpeech()) { if (opts.onEnd) opts.onEnd(); return }
+    try {
+      window.speechSynthesis.cancel()
+      startLip(opts.doll || null, spoken)
+      var utterance = new SpeechSynthesisUtterance(spoken)
+      utterance.lang = 'en-US'
+      utterance.rate = state.rate
+      utterance.pitch = 1.02
+      var voice = pickVoice()
+      if (voice) utterance.voice = voice
+      utterance.onboundary = function (event) {
+        if (!lip.doll || lip.words.length === 0) return
+        var at = event && typeof event.charIndex === 'number' ? event.charIndex : -1
+        if (at < 0) return
+        var spokenWords = spoken.slice(0, at).split(/\s+/).filter(Boolean).length
+        lip.index = Math.min(lip.words.length - 1, Math.max(0, spokenWords))
+      }
+      utterance.onend = function () { stopLip(); if (opts.onEnd) opts.onEnd() }
+      utterance.onerror = function () { stopLip(); if (opts.onEnd) opts.onEnd() }
+      window.speechSynthesis.speak(utterance)
+    } catch (e) { stopLip(); if (opts.onEnd) opts.onEnd() }
+  }
+
+  // ---------------------------------------------------------------- 对话 --
+
+  function buildTranscript(turns, extraNote) {
+    var lines = []
+    if (extraNote) lines.push(extraNote, '')
+    if (turns.length === 0) {
+      lines.push('请用英语先开口，开始这段对话，最后问我一个问题。')
+      return lines.join('\n')
+    }
+    lines.push('下面是到目前为止的对话记录（最后一条是学习者刚说的话）：')
+    turns.forEach(function (t) {
+      lines.push((t.role === 'learner' ? '学习者：' : 'Lily：') + t.text)
+    })
+    lines.push('', '请接着聊：用英语回应学习者最后那句话，并给出它的纠错、更好的说法和中文翻译。')
+    return lines.join('\n')
+  }
+
+  function requestReply(transcript) {
+    var body = {
+      model: apiModel(),
+      messages: [
+        { role: 'system', content: SYSTEM_PROMPT },
+        { role: 'user', content: transcript }
+      ],
+      max_tokens: 1400
+    }
+    return fetch(apiBase() + '/chat/completions', {
       method: 'POST',
-      headers: {
-        'content-type': 'application/json',
-        authorization: 'Bearer ' + apiKey()
-      },
-      body: JSON.stringify({
-        model: apiModel(),
-        messages: [
-          { role: 'system', content: SYSTEM_PROMPT },
-          { role: 'user', content: transcript }
-        ],
-        max_tokens: 1200,
-        stream: false
-      })
+      headers: { 'content-type': 'application/json', authorization: 'Bearer ' + apiKey() },
+      body: JSON.stringify(body)
     }).then(function (response) {
       return response.text().then(function (raw) {
         var payload = null
         try { payload = JSON.parse(raw) } catch (e) { payload = null }
         if (!response.ok) {
-          var detail = payload && payload.error && payload.error.message ? payload.error.message : raw.slice(0, 160)
+          var detail = ''
+          if (payload && payload.error && payload.error.message) detail = ' ' + payload.error.message
           var hint = response.status === 401 ? 'API key 不对或已失效。'
             : response.status === 402 ? '账户余额不足。'
             : response.status === 404 ? '接口地址或模型名不对。'
             : response.status === 429 ? '请求太频繁，等几秒再试。'
             : '接口返回错误（HTTP ' + response.status + '）。'
-          throw new Error(hint + (detail ? ' ' + detail : ''))
+          throw new Error(hint + detail)
         }
         var content = payload && payload.choices && payload.choices[0] && payload.choices[0].message && payload.choices[0].message.content
         if (typeof content !== 'string' || content.trim() === '') throw new Error('模型没返回内容，再发一次试试。')
         return parseReply(content)
       })
-    }).then(function (reply) {
-      var coach = { role: 'coach', sentences: reply.sentences || [], corrections: reply.corrections || [], at: Date.now() }
-      state.messages.push(coach)
-      state.pending = false
-      saveMessages()
-      render()
-      if (state.autoSpeak) speak(coach.sentences.map(function (item) { return item.en }).join(' '))
-    }).catch(function (error) {
-      state.pending = false
-      var reason = error && error.message ? error.message : '请求失败。'
-      if (error instanceof TypeError) reason = '连不上接口。常见原因：①手机没网；②当前是在微信/QQ 的内置预览里打开的，被限制了——请点右上角「···」→「在浏览器打开」。'
-      state.failure = reason
-      render()
     })
   }
 
@@ -484,39 +1022,181 @@ body { display: flex; flex-direction: column; height: 100vh; height: 100dvh; ove
     var start = trimmed.indexOf('{'), end = trimmed.lastIndexOf('}')
     var parsed = null
     if (start >= 0 && end > start) { try { parsed = JSON.parse(trimmed.slice(start, end + 1)) } catch (e) { parsed = null } }
-    if (!parsed) return { sentences: [{ en: trimmed, zh: '' }], corrections: [] }
+    if (!parsed) return { sentences: [{ en: trimmed, zh: '' }], corrections: [], better: null, userZh: '' }
+
     var sentences = Array.isArray(parsed.sentences) ? parsed.sentences.filter(function (s) {
       return s && typeof s.en === 'string' && s.en.trim() !== ''
-    }).map(function (s) { return { en: String(s.en).trim(), zh: typeof s.zh === 'string' ? s.zh.trim() : '' } }) : []
+    }).map(function (s) {
+      return { en: String(s.en).trim(), zh: typeof s.zh === 'string' ? s.zh.trim() : '' }
+    }) : []
+
     var corrections = Array.isArray(parsed.corrections) ? parsed.corrections.filter(function (c) {
-      return c && typeof c.wrong === 'string' && typeof c.right === 'string' && c.wrong.trim() && c.right.trim()
+      return c && typeof c.wrong === 'string' && typeof c.right === 'string' && c.wrong.trim() !== '' && c.right.trim() !== ''
     }).slice(0, 3).map(function (c) {
       return { wrong: c.wrong.trim(), right: c.right.trim(), note: typeof c.note === 'string' ? c.note.trim() : '' }
     }) : []
-    return { sentences: sentences, corrections: corrections }
+
+    var better = null
+    if (parsed.better && typeof parsed.better.en === 'string' && parsed.better.en.trim() !== '') {
+      better = { en: parsed.better.en.trim(), note: typeof parsed.better.note === 'string' ? parsed.better.note.trim() : '' }
+    }
+
+    return {
+      sentences: sentences,
+      corrections: corrections,
+      better: better,
+      userZh: typeof parsed.userZh === 'string' ? parsed.userZh.trim() : ''
+    }
   }
 
-  // -------------------------------------------------------------- speech --
+  function collectTurns(limit) {
+    return state.messages.slice(-limit).map(function (m) {
+      if (m.role === 'user') return { role: 'learner', text: m.text }
+      return { role: 'coach', text: (m.sentences || []).map(function (s) { return s.en }).join(' ') }
+    })
+  }
 
-  function speak(text) {
-    var spoken = String(text || '').trim()
-    if (!spoken) return
-    if (!('speechSynthesis' in window)) { toast('这个浏览器不支持朗读'); return }
+  function recordReviews(corrections, originalText) {
+    if (!corrections || corrections.length === 0) return
+    var changed = false
+    corrections.forEach(function (item) {
+      var exists = state.reviews.some(function (r) { return r.wrong === item.wrong && r.right === item.right })
+      if (exists) return
+      state.reviews.push({ wrong: item.wrong, right: item.right, note: item.note, of: originalText, at: Date.now() })
+      changed = true
+    })
+    if (changed) saveReviews()
+  }
+
+  function sendTurn(text, options) {
+    var opts = options || {}
+    var learnerText = String(text || '').trim()
+    if (state.pending) return Promise.resolve(null)
+    if (apiKey() === '') { openSetup(); return Promise.resolve(null) }
+    if (learnerText === '' && !opts.extraNote) return Promise.resolve(null)
+
+    var userMessage = null
+    if (learnerText !== '') {
+      userMessage = { id: uid(), role: 'user', text: learnerText, zh: '', at: Date.now() }
+      state.messages.push(userMessage)
+      appendRow(userMessage)
+    }
+
+    state.pending = true
+    state.failure = ''
+    renderError('')
+    renderThinking(true)
+    syncComposer()
+
+    var transcript = buildTranscript(collectTurns(MAX_TURNS), opts.extraNote)
+
+    return requestReply(transcript).then(function (reply) {
+      renderThinking(false)
+      if (userMessage) {
+        userMessage.zh = reply.userZh || ''
+        var index = state.messages.indexOf(userMessage)
+        if (index >= 0 && rowNodes[index]) {
+          var fresh = buildUserRow(userMessage)
+          flowEl.replaceChild(fresh, rowNodes[index])
+          rowNodes[index] = fresh
+        }
+        recordReviews(reply.corrections, userMessage.text)
+      }
+      var coach = {
+        id: uid(),
+        role: 'coach',
+        sentences: reply.sentences,
+        corrections: reply.corrections,
+        better: reply.better,
+        praised: reply.corrections.length === 0 && userMessage !== null && looksEnglish(userMessage.text) && userMessage.text.length > 6,
+        at: Date.now()
+      }
+      state.messages.push(coach)
+      appendRow(coach)
+      saveMessages()
+      scrollToEnd()
+      state.pending = false
+      syncComposer()
+      if (state.autoSpeak && !voice.active) speak(coach.sentences.map(function (s) { return s.en }).join(' '))
+      return coach
+    }).catch(function (error) {
+      renderThinking(false)
+      state.pending = false
+      var reason = error && error.message ? error.message : '请求失败。'
+      if (error instanceof TypeError) reason = '连不上接口：检查手机网络，或接口地址是否填对。'
+      state.failure = reason
+      renderError(reason)
+      syncComposer()
+      return null
+    })
+  }
+
+  function submitInput() {
+    var text = inputEl.value.trim()
+    if (text === '') return
+    inputEl.value = ''
+    autosize()
+    syncComposer()
+    sendTurn(text)
+  }
+
+  function startScene(scene) {
+    if (state.pending) return
+    sendTurn('', { extraNote: '【场景】' + scene.text + '。请由你先用英语开口，2–3 句，最后问我一个问题。' })
+  }
+
+  // ---------------------------------------------------------- 语音对话模式 --
+
+  function setVoicePhase(phase) {
+    voice.phase = phase
+    var kind = phase === 'listening' ? 'listening' : (phase === 'speaking' ? 'speaking' : '')
+    orbEl.className = 'stage' + (kind === '' ? '' : ' ' + kind)
+    voiceStatusEl.textContent = phase === 'listening' ? '正在听你说…'
+      : phase === 'thinking' ? 'Lily 正在想…'
+      : phase === 'speaking' ? 'Lily 正在说…'
+      : '准备中…'
+  }
+
+  function enterVoiceMode() {
+    if (!Recognition) { toast('这个浏览器不支持语音输入，建议用 Safari 或 Chrome'); return }
+    if (apiKey() === '') { openSetup(); return }
+    voice.active = true
+    voiceEl.hidden = false
+    voiceCardEl.hidden = true
+    setVoicePhase('listening')
+    // iOS 必须用手势里的一次 speak 解锁语音合成，否则后面的回复不会出声
     try {
-      window.speechSynthesis.cancel()
-      var utterance = new SpeechSynthesisUtterance(spoken)
-      utterance.lang = 'en-US'
-      utterance.rate = state.rate
-      var voices = window.speechSynthesis.getVoices() || []
-      var english = voices.filter(function (v) { return /^en/i.test(v.lang || '') })
-      if (english.length > 0) utterance.voice = english[0]
-      window.speechSynthesis.speak(utterance)
-    } catch (e) { toast('朗读失败') }
+      if (hasSpeech()) {
+        var unlock = new SpeechSynthesisUtterance('.')
+        unlock.volume = 0
+        window.speechSynthesis.speak(unlock)
+      }
+    } catch (e) {}
+    setTimeout(beginListening, 260)
   }
 
-  function startRecording() {
-    if (!Recognition) { toast('这个浏览器不支持语音输入，建议用 Chrome 或 Safari'); return }
-    try { recognition = new Recognition() } catch (e) { toast('语音输入启动失败'); return }
+  function exitVoiceMode() {
+    voice.active = false
+    clearTimeout(voice.restartTimer)
+    stopListening()
+    stopSpeaking()
+    voiceEl.hidden = true
+    setVoicePhase('idle')
+  }
+
+  function stopListening() {
+    if (recognition) {
+      try { recognition.onend = null; recognition.onerror = null; recognition.onresult = null; recognition.stop() } catch (e) {}
+      recognition = null
+    }
+  }
+
+  function beginListening() {
+    if (!voice.active) return
+    stopListening()
+    stopSpeaking()
+    setVoicePhase('listening')
+    try { recognition = new Recognition() } catch (e) { toast('麦克风启动失败'); exitVoiceMode(); return }
     recognition.lang = 'en-US'
     recognition.continuous = false
     recognition.interimResults = false
@@ -527,161 +1207,344 @@ body { display: flex; flex-direction: column; height: 100vh; height: 100dvh; ove
         if (event.results[i].isFinal) text += event.results[i][0].transcript
       }
       text = text.trim()
-      if (text.length === 0) { toast('没听清，再说一次试试'); return }
-      submit(text)
+      if (text === '') return
+      stopListening()
+      handleVoiceTurn(text)
     }
     recognition.onerror = function (event) {
       var code = event && event.error ? event.error : 'unknown'
-      if (code === 'not-allowed' || code === 'service-not-allowed') toast('没有麦克风权限，请在浏览器设置里允许')
-      else if (code === 'network') toast('语音识别需要联网')
-      else if (code === 'no-speech') toast('没听到声音，再说一次')
-      else if (code !== 'aborted') toast('语音识别出错：' + code)
+      if (code === 'not-allowed' || code === 'service-not-allowed') {
+        toast('没有麦克风权限，请在浏览器设置里允许'); exitVoiceMode(); return
+      }
+      if (code === 'no-speech' || code === 'aborted') return
+      toast('语音识别出错：' + code)
     }
-    recognition.onend = function () { state.recording = false; syncComposer() }
-    try { recognition.start(); state.recording = true; syncComposer() }
-    catch (e) { toast('麦克风启动失败') }
+    recognition.onend = function () {
+      recognition = null
+      if (!voice.active) return
+      if (voice.phase === 'listening') {
+        clearTimeout(voice.restartTimer)
+        voice.restartTimer = setTimeout(function () { if (voice.active && voice.phase === 'listening') beginListening() }, 500)
+      }
+    }
+    try { recognition.start() } catch (e) {
+      clearTimeout(voice.restartTimer)
+      voice.restartTimer = setTimeout(function () { if (voice.active) beginListening() }, 800)
+    }
   }
 
-  function toggleRecording() {
-    if (state.pending) return
-    if (state.recording) {
-      if (recognition) recognition.stop()
-      state.recording = false
-      syncComposer()
-      return
-    }
-    startRecording()
+  function handleVoiceTurn(text) {
+    setVoicePhase('thinking')
+    voiceQEl.textContent = text
+    voiceAEl.textContent = ''
+    voiceCardEl.hidden = false
+    sendTurn(text).then(function (coach) {
+      if (!voice.active) return
+      if (!coach) { setVoicePhase('listening'); beginListening(); return }
+      var english = (coach.sentences || []).map(function (s) { return s.en }).join(' ')
+      voiceAEl.textContent = english
+      setVoicePhase('speaking')
+      speak(english, {
+        doll: bigDoll,
+        onEnd: function () {
+          if (!voice.active) return
+          beginListening()
+        }
+      })
+    })
   }
 
-  // -------------------------------------------------------------- setup --
+  // --------------------------------------------------------------- 复习本 --
+
+  function openReviewSheet() {
+    sheetTitleEl.textContent = '错句复习本'
+    sheetBodyEl.textContent = ''
+    if (state.reviews.length === 0) {
+      sheetBodyEl.appendChild(el('div', 'rev-empty', '还没有错句。\n多说几句，被纠正过的句子会自动收进来。'))
+    } else {
+      state.reviews.slice().reverse().forEach(function (item, index) {
+        var box = el('div', 'rev')
+        var top = el('div', 'rev-top')
+        top.appendChild(el('span', 'wrong', item.wrong))
+        top.appendChild(el('span', 'arrow', '→'))
+        top.appendChild(el('span', 'right', item.right))
+        box.appendChild(top)
+        if (item.note) box.appendChild(el('p', 'rev-note', item.note))
+        var foot = el('div', 'rev-foot')
+        var say = el('button', 'chip-btn', '朗读')
+        say.type = 'button'
+        say.addEventListener('click', function () { speak(item.right) })
+        foot.appendChild(say)
+        var del = el('button', 'chip-btn danger', '删掉')
+        del.type = 'button'
+        del.addEventListener('click', function () {
+          var realIndex = state.reviews.length - 1 - index
+          state.reviews.splice(realIndex, 1)
+          saveReviews()
+          openReviewSheet()
+        })
+        foot.appendChild(del)
+        box.appendChild(foot)
+        sheetBodyEl.appendChild(box)
+      })
+      var foot = el('div', 'sheet-foot')
+      var clear = el('button', 'chip-btn danger', '全部清空')
+      clear.type = 'button'
+      clear.addEventListener('click', function () {
+        if (!window.confirm('清空复习本？')) return
+        state.reviews = []
+        saveReviews()
+        openReviewSheet()
+      })
+      foot.appendChild(clear)
+      sheetBodyEl.appendChild(foot)
+    }
+    sheetEl.hidden = false
+  }
+
+  // ---------------------------------------------------------------- 设置 --
+
+  function openSettingsSheet() {
+    sheetTitleEl.textContent = '设置'
+    sheetBodyEl.textContent = ''
+
+    var rateLine = el('div', 'row-line')
+    rateLine.appendChild(el('span', 'label', '朗读语速'))
+    var range = document.createElement('input')
+    range.type = 'range'
+    range.className = 'range'
+    range.min = '0.5'
+    range.max = '1.5'
+    range.step = '0.05'
+    range.value = String(state.rate)
+    var value = el('span', 'muted', state.rate.toFixed(2) + '×')
+    range.addEventListener('input', function () {
+      state.rate = clampRate(range.value)
+      value.textContent = state.rate.toFixed(2) + '×'
+      writePref(RATE_KEY, state.rate)
+    })
+    rateLine.appendChild(range)
+    rateLine.appendChild(value)
+    var test = el('button', 'chip-btn', '试听')
+    test.type = 'button'
+    test.addEventListener('click', function () { speak('This is how fast I speak.') })
+    rateLine.appendChild(test)
+    sheetBodyEl.appendChild(rateLine)
+
+    var pickLine = el('div', 'row-line')
+    pickLine.appendChild(el('span', 'label', '音色'))
+    var select = document.createElement('select')
+    select.className = 'voice-select'
+    var autoOpt = document.createElement('option')
+    autoOpt.value = ''
+    autoOpt.textContent = '自动（推荐）'
+    select.appendChild(autoOpt)
+    englishVoices().forEach(function (v) {
+      var opt = document.createElement('option')
+      opt.value = v.name
+      opt.textContent = v.name + (v.lang ? ' · ' + v.lang : '')
+      select.appendChild(opt)
+    })
+    select.value = state.voiceName || ''
+    select.addEventListener('change', function () {
+      state.voiceName = select.value
+      writePref(VOICE_KEY, state.voiceName)
+      speak('Hello, this is my voice. Do you like it?')
+    })
+    pickLine.appendChild(select)
+    sheetBodyEl.appendChild(pickLine)
+
+    var autoLine = el('label', 'row-line tap')
+    var auto = document.createElement('input')
+    auto.type = 'checkbox'
+    auto.checked = state.autoSpeak
+    auto.addEventListener('change', function () {
+      state.autoSpeak = auto.checked
+      writePref(AUTO_KEY, state.autoSpeak)
+    })
+    autoLine.appendChild(auto)
+    autoLine.appendChild(el('span', null, '回复后自动朗读'))
+    sheetBodyEl.appendChild(autoLine)
+
+    var sizeLine = el('div', 'row-line')
+    sizeLine.appendChild(el('span', 'label', '字号'))
+    var seg = el('div', 'seg')
+    ;[{ n: '小', v: 15 }, { n: '中', v: 16 }, { n: '大', v: 18 }, { n: '特大', v: 20 }].forEach(function (item) {
+      var b = el('button', item.v === state.size ? 'on' : '', item.n)
+      b.type = 'button'
+      b.addEventListener('click', function () {
+        state.size = item.v
+        writePref(SIZE_KEY, state.size)
+        applyTheme()
+        openSettingsSheet()
+      })
+      seg.appendChild(b)
+    })
+    sizeLine.appendChild(seg)
+    sheetBodyEl.appendChild(sizeLine)
+
+    var themeLine = el('div', 'row-line')
+    themeLine.appendChild(el('span', 'label', '外观'))
+    var themeSeg = el('div', 'seg')
+    ;[{ n: '跟随系统', v: 'auto' }, { n: '浅色', v: 'light' }, { n: '深色', v: 'dark' }].forEach(function (item) {
+      var b = el('button', item.v === state.theme ? 'on' : '', item.n)
+      b.type = 'button'
+      b.addEventListener('click', function () {
+        state.theme = item.v
+        writePref(THEME_KEY, state.theme)
+        applyTheme()
+        openSettingsSheet()
+      })
+      themeSeg.appendChild(b)
+    })
+    themeLine.appendChild(themeSeg)
+    sheetBodyEl.appendChild(themeLine)
+
+    var apiLine = el('div', 'row-line col')
+    apiLine.appendChild(el('span', 'label', '接口'))
+    apiLine.appendChild(el('p', 'muted', apiKey() === '' ? '还没填 key' : apiModel() + ' · ' + apiBase()))
+    sheetBodyEl.appendChild(apiLine)
+
+    var voiceLine = el('div', 'row-line col')
+    voiceLine.appendChild(el('span', 'label', '语音输入'))
+    voiceLine.appendChild(el('p', 'muted', Recognition
+      ? '可用：点麦克风说一句，或用右上角耳机进入语音对话。'
+      : '这个浏览器不支持语音输入，建议用 Safari 或 Chrome。'))
+    sheetBodyEl.appendChild(voiceLine)
+
+    var foot = el('div', 'sheet-foot')
+    var change = el('button', 'chip-btn', '换 key / 接口')
+    change.type = 'button'
+    change.addEventListener('click', function () { sheetEl.hidden = true; openSetup() })
+    foot.appendChild(change)
+    var clearChat = el('button', 'chip-btn danger', '清空对话')
+    clearChat.type = 'button'
+    clearChat.addEventListener('click', function () {
+      if (!window.confirm('清空所有对话记录？（复习本会保留）')) return
+      state.messages = [greeting()]
+      saveMessages()
+      rebuild()
+      sheetEl.hidden = true
+    })
+    foot.appendChild(clearChat)
+    sheetBodyEl.appendChild(foot)
+
+    sheetEl.hidden = false
+  }
+
+  // ---------------------------------------------------------------- 起步 --
 
   function openSetup() {
-    setupBase.value = readPref(BASE_KEY, DEFAULT_BASE)
-    setupModel.value = readPref(MODEL_KEY, DEFAULT_MODEL)
-    setupKey.value = apiKey()
-    setupBox.hidden = false
+    setupBaseEl.value = readPref(BASE_KEY, DEFAULT_BASE)
+    setupModelEl.value = readPref(MODEL_KEY, DEFAULT_MODEL)
+    setupKeyEl.value = apiKey()
+    setupEl.hidden = false
   }
-  function closeSetup() { setupBox.hidden = true }
+  function closeSetup() { setupEl.hidden = true }
 
-  function showSetupError(message) {
-    setupError.textContent = message
-    setupError.hidden = false
-  }
+  function showSetupError(message) { setupErrEl.textContent = message; setupErrEl.hidden = false }
 
   function saveSetup(silent) {
-    var key = setupKey.value.trim()
-    var base = setupBase.value.trim() || DEFAULT_BASE
-    var model = setupModel.value.trim() || DEFAULT_MODEL
-    setupError.hidden = true
+    var key = setupKeyEl.value.trim()
+    var base = setupBaseEl.value.trim() || DEFAULT_BASE
+    var model = setupModelEl.value.trim() || DEFAULT_MODEL
+    setupErrEl.hidden = true
     if (key === '') { if (!silent) showSetupError('把 API key 填进去再保存。'); return }
     if (!/^https?:\/\/[^\s]+$/i.test(base)) { if (!silent) showSetupError('「接口地址」要填网址，例如 https://api.deepseek.com/v1'); return }
-    if (autoSaveTimer !== null) { clearTimeout(autoSaveTimer); autoSaveTimer = null }
-
-    // 先保存，再后台检查——检查失败也不挡住使用，避免在受限的浏览器里卡死。
+    clearTimeout(autoSaveTimer)
     setApiKey(key)
     writePref(BASE_KEY, base)
     writePref(MODEL_KEY, model)
     closeSetup()
-    refreshStatus()
     toast('已保存，发一句话试试')
-
-    probeKey(base, key).then(function () {
-      statusText.textContent = '已就绪 · 模型 ' + apiModel()
-    }).catch(function (error) {
-      statusText.textContent = (error && error.message ? error.message : '接口检查失败') +
-        '（如果一直失败，点右上角「设置」检查 key 和接口地址）'
-    })
   }
 
-  // 键盘挡住按钮时的兜底：key 填够长度、且没打开「高级」时，停顿一下自动保存。
-  var autoSaveTimer = null
   function maybeAutoSave() {
-    if (setupKey.value.trim().length < 20) return
-    if (advancedBox !== null && advancedBox.open) return
+    if (setupKeyEl.value.trim().length < 20) return
+    if (setupAdvEl && setupAdvEl.open) return
     saveSetup(true)
   }
 
-  function probeKey(base, key) {
-    return fetch(base.replace(/\/+$/, '') + '/models', {
-      headers: { authorization: 'Bearer ' + key }
-    }).then(function (response) {
-      if (response.status === 401) throw new Error('key 不对：接口拒绝了（401）。')
-      if (!response.ok && response.status !== 404) throw new Error('接口返回 HTTP ' + response.status + '，检查地址。')
-      return true
-    }).catch(function (error) {
-      if (error && /key 不对|接口返回/.test(error.message)) throw error
-      throw new Error('连不上接口：检查网络，或地址是否完整（例如 https://api.deepseek.com/v1）。')
-    })
+  function greeting() {
+    return { id: uid(), role: 'coach', sentences: GREETING.sentences, corrections: [], better: null, at: Date.now() }
   }
 
-  function refreshStatus() {
-    statusText.textContent = apiKey() === ''
-      ? '还没填 key，点下面「换 key / 接口」'
-      : '模型 ' + apiModel() + ' · ' + apiBase()
-  }
+  // ---------------------------------------------------------------- 绑定 --
 
-  // ------------------------------------------------------------- wiring --
-
-  glossButton.addEventListener('click', function () {
+  glossBtn.addEventListener('click', function () {
     state.showGloss = !state.showGloss
     writePref(GLOSS_KEY, state.showGloss)
-    syncComposer(); render()
+    applyGloss()
   })
-  settingsButton.addEventListener('click', function () { sheet.hidden = false; refreshStatus() })
-  sheetClose.addEventListener('click', function () { sheet.hidden = true })
-  sheet.addEventListener('click', function (event) { if (event.target === sheet) sheet.hidden = true })
-  changeKeyButton.addEventListener('click', function () { sheet.hidden = true; openSetup() })
 
-  rateInput.value = String(state.rate)
-  rateValue.textContent = state.rate.toFixed(2) + '×'
-  rateInput.addEventListener('input', function () {
-    state.rate = clampRate(rateInput.value)
-    rateValue.textContent = state.rate.toFixed(2) + '×'
-    writePref(RATE_KEY, state.rate)
+  voiceBtn.addEventListener('click', function () {
+    if (voice.active) exitVoiceMode()
+    else enterVoiceMode()
   })
-  previewButton.addEventListener('click', function () { speak('This is how fast I speak. Tell me if you want it slower.') })
-  autoSpeakInput.checked = state.autoSpeak
-  autoSpeakInput.addEventListener('change', function () {
-    state.autoSpeak = autoSpeakInput.checked
-    writePref(AUTO_KEY, state.autoSpeak)
+  voiceCloseBtn.addEventListener('click', exitVoiceMode)
+
+  reviewBtn.addEventListener('click', openReviewSheet)
+  settingsBtn.addEventListener('click', openSettingsSheet)
+  sheetCloseBtn.addEventListener('click', function () { sheetEl.hidden = true })
+  sheetEl.addEventListener('click', function (event) { if (event.target === sheetEl) sheetEl.hidden = true })
+
+  sendBtn.addEventListener('click', submitInput)
+  micBtn.addEventListener('click', function () {
+    if (!Recognition) { toast('这个浏览器不支持语音输入'); return }
+    if (state.recording) { stopListening(); state.recording = false; syncComposer(); return }
+    if (state.pending) return
+    try { recognition = new Recognition() } catch (e) { toast('麦克风启动失败'); return }
+    recognition.lang = 'en-US'
+    recognition.continuous = false
+    recognition.interimResults = false
+    recognition.onresult = function (event) {
+      var text = ''
+      for (var i = event.resultIndex; i < event.results.length; i += 1) {
+        if (event.results[i].isFinal) text += event.results[i][0].transcript
+      }
+      text = text.trim()
+      if (text === '') { toast('没听清，再说一次'); return }
+      sendTurn(text)
+    }
+    recognition.onerror = function (event) {
+      var code = event && event.error ? event.error : 'unknown'
+      if (code === 'not-allowed' || code === 'service-not-allowed') toast('没有麦克风权限')
+      else if (code === 'no-speech') toast('没听到声音')
+      else if (code !== 'aborted') toast('语音识别出错：' + code)
+    }
+    recognition.onend = function () { state.recording = false; syncComposer() }
+    try { recognition.start(); state.recording = true; syncComposer() } catch (e) { toast('麦克风启动失败') }
   })
-  clearButton.addEventListener('click', function () {
-    if (!window.confirm('清空所有对话记录？')) return
-    state.messages = [greeting()]; state.failure = ''
-    saveMessages(); sheet.hidden = true; render()
-  })
-  sendButton.addEventListener('click', function () { submit() })
-  micButton.addEventListener('click', toggleRecording)
-  setupBox.addEventListener('submit', function (event) { event.preventDefault(); saveSetup(false) })
-  setupKey.addEventListener('input', function () {
-    if (autoSaveTimer !== null) clearTimeout(autoSaveTimer)
-    autoSaveTimer = setTimeout(function () { autoSaveTimer = null; maybeAutoSave() }, 1600)
-  })
-  setupKey.addEventListener('blur', function () { maybeAutoSave() })
-  setupKey.addEventListener('keydown', function (event) {
-    if (event.key === 'Enter') { event.preventDefault(); saveSetup(false) }
-  })
-  input.addEventListener('input', function () { autosize(); syncComposer() })
-  input.addEventListener('keydown', function (event) {
+
+  inputEl.addEventListener('input', function () { autosize(); syncComposer() })
+  inputEl.addEventListener('keydown', function (event) {
     if (event.key !== 'Enter' || event.shiftKey) return
     if (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) return
-    event.preventDefault(); submit()
+    event.preventDefault()
+    submitInput()
   })
 
-  function greeting() {
-    return { role: 'coach', sentences: GREETING.sentences, corrections: [], at: Date.now() }
-  }
+  setupEl.addEventListener('submit', function (event) { event.preventDefault(); saveSetup(false) })
+  setupKeyEl.addEventListener('input', function () {
+    clearTimeout(autoSaveTimer)
+    autoSaveTimer = setTimeout(function () { maybeAutoSave() }, 1600)
+  })
+  setupKeyEl.addEventListener('blur', maybeAutoSave)
 
-  voiceText.textContent = Recognition
-    ? '可用：点麦克风说话，识别完自动发送（第一次会请求麦克风权限）。'
-    : '这个浏览器不支持语音输入，建议用安卓 Chrome 或 iPhone Safari。'
+  // ---------------------------------------------------------------- 启动 --
 
+  applyTheme()
+  applyGloss()
+  bigDoll = buildDoll()
+  $('bigdoll').appendChild(bigDoll)
+  state.reviews = loadReviews()
+  updateReviewBadge()
   state.messages = loadMessages()
   if (state.messages.length === 0) { state.messages = [greeting()]; saveMessages() }
-
+  renderTopics()
+  rebuild()
   autosize()
-  render()
-  refreshStatus()
+  syncComposer()
   if (apiKey() === '') openSetup()
 })()
 </script>
