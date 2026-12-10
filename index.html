@@ -227,7 +227,7 @@ html.gloss-off .user-zh { display: none; }
 .voice-card .a { margin: 0; }
 .voice-tip { font-size: .74em; color: #8a9bb5; text-align: center; line-height: 1.6; }
 .voice-actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
-.voice-resume { margin-top: 6px; padding: 11px 20px; border: 0; border-radius: 999px; background: var(--brand); color: #fff; font: inherit; font-size: .9em; font-weight: 650; cursor: pointer; animation: breathe 2.2s infinite ease-in-out; }
+.voice-resume { position: fixed; left: 50%; bottom: calc(92px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 3; padding: 15px 28px; border: 0; border-radius: 999px; background: var(--brand); color: #fff; font: inherit; font-size: 1em; font-weight: 700; cursor: pointer; box-shadow: 0 10px 28px rgba(47,107,234,.5); animation: breathe 2.2s infinite ease-in-out; }
 .voice-diag { margin: 4px 0 0; min-height: 1.1em; font-size: .72em; color: #8aa0bf; text-align: center; }
 .voice-retry { margin-top: 4px; padding: 8px 14px; border: 1px solid rgba(160,190,230,.35); border-radius: 999px; background: rgba(255,255,255,.06); color: #cfe0f5; font: inherit; font-size: .78em; cursor: pointer; }
 
@@ -384,7 +384,7 @@ html.gloss-off .user-zh { display: none; }
       </span>
       <div class="brand-text">
         <h1>英语对话教练</h1>
-        <p>英语聊天 · 中文标注 · 顺手纠错 · v12</p>
+        <p>英语聊天 · 中文标注 · 顺手纠错 · v14</p>
       </div>
     </div>
     <div class="tools">
@@ -472,7 +472,7 @@ html.gloss-off .user-zh { display: none; }
       <button id="setup-save" class="setup-save" type="submit">保存并开始</button>
       <p id="setup-error" class="setup-error" hidden></p>
       <p class="setup-help">没有 key？去 <b>platform.deepseek.com</b> → API keys 新建一个。</p>
-      <p class="setup-help" style="opacity:.5">v12</p>
+      <p class="setup-help" style="opacity:.5">v14</p>
     </div>
   </form>
 
@@ -890,10 +890,14 @@ html.gloss-off .user-zh { display: none; }
     doll.renderer.render(doll.scene, doll.camera)
   }
 
+  var dollFrame = 0
   function dollLoop() {
     if (!doll.running) return
-    doll.open += (doll.target - doll.open) * 0.28
-    dollRender()
+    dollFrame += 1
+    if (dollFrame % 2 === 0) {
+      doll.open += (doll.target - doll.open) * 0.38
+      dollRender()
+    }
     doll.raf = requestAnimationFrame(dollLoop)
   }
 
@@ -1462,6 +1466,7 @@ html.gloss-off .user-zh { display: none; }
     clearTimeout(voice.restartTimer)
     stopWatchdog()
     teardownRecognition()
+    try { stopRecordTurn() } catch (e) {}
     clearTimeout(voiceSilenceTimer)
     voiceBuffer = ''
     hideResume()
@@ -1579,28 +1584,180 @@ html.gloss-off .user-zh { display: none; }
     return r
   }
 
+  function sttKey() { return readPref(STORAGE + '.sttKey', '') }
+function sttModel() { return readPref(STORAGE + '.sttModel', 'FunAudioLLM/SenseVoiceSmall') }
+
+  var rec = { stream: null, mr: null, chunks: [], ctx: null, analyser: null, data: null, raf: 0, silenceTimer: null, heard: false, lastLoud: 0 }
+
+  // 入口：语音模式里一切"开始听"都走这里（录音 + 云端转写）
   function beginListening() {
     if (!voice.active) return
-    voiceBuffer = ''
-    clearTimeout(voiceSilenceTimer)
-    var r = ensureRecognition()
-    if (!r) { showResume('麦克风不可用，点这里重试'); return }
-    setVoicePhase('listening')
-    setDiag('正在启动麦克风…')
-    voiceStarted = false
-    try {
-      r.start()
-      setTimeout(function () {
-        if (!voice.active) return
-        if (!voiceStarted) {
-          setDiag('第 ' + voiceStartCount + ' 次启动没有生效（iOS 限制）')
-          showResume('点这里重新开始说话')
-        }
-      }, 2600)
-    } catch (e) {
-      setDiag('start() 抛错：' + (e && e.message ? e.message : '未知'))
-      showResume('点这里重新开始说话')
+    if (sttKey() === '') {
+      setDiag('还没有填语音识别的 key')
+      showResume('去设置填语音识别 key')
+      return
     }
+    startRecordTurn()
+  }
+
+  function startRecordTurn(mode) {
+    rec.mode = mode || 'voice'
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      setDiag('这个浏览器不支持录音')
+      showResume('这个浏览器不支持录音')
+      return
+    }
+    hideResume()
+    setVoicePhase('listening')
+    setDiag('正在打开麦克风…')
+    navigator.mediaDevices.getUserMedia({ audio: true }).then(function (stream) {
+      rec.stream = stream
+      rec.chunks = []
+      rec.heard = false
+      rec.lastLoud = Date.now()
+      var candidates = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg']
+      var mime = ''
+      try {
+        for (var c = 0; c < candidates.length; c += 1) {
+          if (window.MediaRecorder && MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(candidates[c])) { mime = candidates[c]; break }
+        }
+      } catch (e) {}
+      try { rec.mr = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined) }
+      catch (e) { setDiag('录音器创建失败'); return }
+      rec.mr.ondataavailable = function (ev) { if (ev.data && ev.data.size > 0) rec.chunks.push(ev.data) }
+      rec.mr.onstop = function () { finishRecordTurn(mime || 'audio/webm') }
+      rec.mr.start()
+      setupSilenceDetect(stream)
+      clearTimeout(rec.silenceTimer)
+      rec.silenceTimer = setTimeout(stopRecordTurn, 15000)
+      setDiag('请说话（说完停一下会自动结束）')
+    }).catch(function (err) {
+      setDiag('拿不到麦克风：' + (err && err.name ? err.name : '未知'))
+      showResume('麦克风被拒，点这里重试')
+    })
+  }
+
+  function setupSilenceDetect(stream) {
+    try {
+      var AC = window.AudioContext || window.webkitAudioContext
+      rec.ctx = new AC()
+      var src = rec.ctx.createMediaStreamSource(stream)
+      rec.analyser = rec.ctx.createAnalyser()
+      rec.analyser.fftSize = 1024
+      src.connect(rec.analyser)
+      rec.data = new Uint8Array(rec.analyser.fftSize)
+      var tick = function () {
+        if (!rec.mr || rec.mr.state !== 'recording') return
+        rec.analyser.getByteTimeDomainData(rec.data)
+        var sum = 0
+        for (var i2 = 0; i2 < rec.data.length; i2 += 1) {
+          var v = (rec.data[i2] - 128) / 128
+          sum += v * v
+        }
+        var rms = Math.sqrt(sum / rec.data.length)
+        if (rms > 0.035) { rec.heard = true; rec.lastLoud = Date.now() }
+        if (rec.heard && Date.now() - rec.lastLoud > 1100) { stopRecordTurn(); return }
+        rec.raf = requestAnimationFrame(tick)
+      }
+      tick()
+    } catch (e) {}
+  }
+
+  function stopRecordTurn() {
+    clearTimeout(rec.silenceTimer)
+    cancelAnimationFrame(rec.raf)
+    if (rec.mr && rec.mr.state === 'recording') { try { rec.mr.stop() } catch (e) {} }
+  }
+
+  function finishRecordTurn(mime) {
+    try { if (rec.ctx) rec.ctx.close() } catch (e) {}
+    if (rec.stream) { try { rec.stream.getTracks().forEach(function (tr) { tr.stop() }) } catch (e) {} }
+    rec.ctx = null
+    rec.stream = null
+    var blob = new Blob(rec.chunks, { type: mime })
+    rec.chunks = []
+    if (!blob.size) { setDiag('没有录到声音'); showResume('再说一句'); return }
+    setDiag('正在转写…')
+    blobToWav(blob).then(transcribeWav).then(function (text) {
+      text = String(text || '').trim()
+      if (text === '') { setDiag('没转出文字'); showResume('再说一句'); return }
+      setDiag('识别：' + text)
+      if (rec.mode === 'chat') sendTurn(text)
+      else handleVoiceTurn(text)
+    }).catch(function (err) {
+      setDiag('转写失败：' + (err && err.message ? err.message : '未知'))
+      showResume('点这里重试')
+    })
+  }
+
+  function blobToWav(blob) {
+    var AC = window.AudioContext || window.webkitAudioContext
+    var ctx = new AC()
+    return blob.arrayBuffer().then(function (buf) {
+      return ctx.decodeAudioData(buf)
+    }).then(function (audio) {
+      var mono = new Float32Array(audio.length)
+      var ch = audio.numberOfChannels
+      for (var c = 0; c < ch; c += 1) {
+        var d = audio.getChannelData(c)
+        for (var i3 = 0; i3 < d.length; i3 += 1) mono[i3] += d[i3] / ch
+      }
+      var target = 16000
+      var ratio = audio.sampleRate / target
+      var outLen = Math.max(1, Math.round(mono.length / ratio))
+      var pcm = new Float32Array(outLen)
+      for (var n = 0; n < outLen; n += 1) {
+        var pos = n * ratio
+        var left = Math.floor(pos)
+        var right = Math.min(left + 1, mono.length - 1)
+        var w = pos - left
+        pcm[n] = mono[left] * (1 - w) + mono[right] * w
+      }
+      return new Blob([encodeWav(pcm, target)], { type: 'audio/wav' })
+    }).then(function (wav) {
+      try { ctx.close() } catch (e) {}
+      return wav
+    })
+  }
+
+  function encodeWav(samples, sampleRate) {
+    var bytes = new Uint8Array(44 + samples.length * 2)
+    var view = new DataView(bytes.buffer)
+    function ascii(off, str) { for (var i4 = 0; i4 < str.length; i4 += 1) view.setUint8(off + i4, str.charCodeAt(i4)) }
+    ascii(0, 'RIFF'); view.setUint32(4, 36 + samples.length * 2, true); ascii(8, 'WAVE')
+    ascii(12, 'fmt '); view.setUint32(16, 16, true); view.setUint16(20, 1, true); view.setUint16(22, 1, true)
+    view.setUint32(24, sampleRate, true); view.setUint32(28, sampleRate * 2, true); view.setUint16(32, 2, true); view.setUint16(34, 16, true)
+    ascii(36, 'data'); view.setUint32(40, samples.length * 2, true)
+    var off = 44
+    for (var i5 = 0; i5 < samples.length; i5 += 1) {
+      var s = Math.max(-1, Math.min(1, samples[i5]))
+      view.setInt16(off, s < 0 ? s * 0x8000 : s * 0x7fff, true)
+      off += 2
+    }
+    return bytes
+  }
+
+  function transcribeWav(wavBlob) {
+    var fd = new FormData()
+    fd.append('model', sttModel())
+    fd.append('file', wavBlob, 'speech.wav')
+    return fetch('https://api.siliconflow.cn/v1/audio/transcriptions', {
+      method: 'POST',
+      headers: { authorization: 'Bearer ' + sttKey() },
+      body: fd
+    }).then(function (response) {
+      return response.text().then(function (raw) {
+        var data = null
+        try { data = JSON.parse(raw) } catch (e) {}
+        if (!response.ok) {
+          var msg = data && (data.message || data.error) ? (data.message || data.error) : raw.slice(0, 140)
+          if (response.status === 401) msg = '语音识别 key 不对（401）'
+          throw new Error(msg)
+        }
+        if (!data || typeof data.text !== 'string') throw new Error('返回格式异常')
+        return data.text
+      })
+    })
   }
 function flushVoiceBuffer() {
     clearTimeout(voiceSilenceTimer)
@@ -1634,8 +1791,8 @@ function handleVoiceTurn(text) {
       speak(english, {
         onEnd: function () {
           if (!voice.active) return
+          setVoicePhase('idle')
           showResume('点一下继续说')
-          beginListening()
         }
       })
     })
@@ -1787,6 +1944,30 @@ function handleVoiceTurn(text) {
     themeLine.appendChild(themeSeg)
     sheetBodyEl.appendChild(themeLine)
 
+    var sttLine = el('div', 'row-line col')
+    sttLine.appendChild(el('span', 'label', '语音识别 key（硅基流动）'))
+    var sttInput = document.createElement('input')
+    sttInput.type = 'password'
+    sttInput.className = 'voice-select'
+    sttInput.placeholder = 'sk-... 转写用的 key'
+    sttInput.value = sttKey()
+    var sttSaved = ''
+    sttInput.addEventListener('input', function () {
+      var v = sttInput.value.trim()
+      if (v === sttSaved) return
+      sttSaved = v
+      writePref(STORAGE + '.sttKey', v)
+      setDiag('')
+    })
+    sttInput.addEventListener('change', function () {
+      sttSaved = sttInput.value.trim()
+      writePref(STORAGE + '.sttKey', sttSaved)
+      toast('语音识别 key 已保存')
+    })
+    sttLine.appendChild(sttInput)
+    sttLine.appendChild(el('p', 'muted', '模型 ' + sttModel() + ' · 录音走 api.siliconflow.cn，一次几厘钱'))
+    sheetBodyEl.appendChild(sttLine)
+
     var apiLine = el('div', 'row-line col')
     apiLine.appendChild(el('span', 'label', '接口'))
     apiLine.appendChild(el('p', 'muted', apiKey() === '' ? '还没填 key' : apiModel() + ' · ' + apiBase()))
@@ -1918,6 +2099,7 @@ voiceKeyboardBtn.addEventListener('click', function () {
 
   sendBtn.addEventListener('click', submitInput)
   micBtn.addEventListener('click', function () {
+    if (sttKey() !== '') { startRecordTurn('chat'); return }
     if (!Recognition) { toast('这个浏览器不支持语音输入'); return }
     if (state.recording) { stopListening(); state.recording = false; syncComposer(); return }
     if (state.pending) return
