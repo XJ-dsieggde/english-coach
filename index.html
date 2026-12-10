@@ -384,7 +384,7 @@ html.gloss-off .user-zh { display: none; }
       </span>
       <div class="brand-text">
         <h1>英语对话教练</h1>
-        <p>英语聊天 · 中文标注 · 顺手纠错 · v11</p>
+        <p>英语聊天 · 中文标注 · 顺手纠错 · v12</p>
       </div>
     </div>
     <div class="tools">
@@ -472,7 +472,7 @@ html.gloss-off .user-zh { display: none; }
       <button id="setup-save" class="setup-save" type="submit">保存并开始</button>
       <p id="setup-error" class="setup-error" hidden></p>
       <p class="setup-help">没有 key？去 <b>platform.deepseek.com</b> → API keys 新建一个。</p>
-      <p class="setup-help" style="opacity:.5">v11</p>
+      <p class="setup-help" style="opacity:.5">v12</p>
     </div>
   </form>
 
@@ -635,6 +635,7 @@ html.gloss-off .user-zh { display: none; }
 
   var voice = { active: false, phase: 'idle', restartTimer: null, unlocking: false }
   var voiceBuffer = ''
+  var voiceStartCount = 0
   var voiceSilenceTimer = null
   var rowNodes = []
   var thinkingNode = null
@@ -1460,7 +1461,7 @@ html.gloss-off .user-zh { display: none; }
     voice.active = false
     clearTimeout(voice.restartTimer)
     stopWatchdog()
-    stopListening()
+    teardownRecognition()
     clearTimeout(voiceSilenceTimer)
     voiceBuffer = ''
     hideResume()
@@ -1507,30 +1508,44 @@ html.gloss-off .user-zh { display: none; }
   }
 
   function stopListening() {
+    clearTimeout(voiceSilenceTimer)
+    if (!recognition) return
+    try { recognition.stop() } catch (e) {}
+  }
+
+  function teardownRecognition() {
+    clearTimeout(voiceSilenceTimer)
     if (recognition) {
-      try { recognition.onend = null; recognition.onerror = null; recognition.onresult = null; recognition.stop() } catch (e) {}
+      try {
+        recognition.onend = null
+        recognition.onerror = null
+        recognition.onresult = null
+        recognition.onstart = null
+        recognition.stop()
+      } catch (e) {}
       recognition = null
     }
   }
 
-  function beginListening() {
-    if (!voice.active) return
-    stopListening()
-    setVoicePhase('listening')
-    setDiag('正在启动麦克风…')
-    voiceStarted = false
-    try { recognition = new Recognition() } catch (e) { setDiag('麦克风创建失败：' + (e.message || '')); return }
-    recognition.lang = 'en-US'
-    recognition.continuous = true
-    recognition.interimResults = true
-    recognition.maxAlternatives = 1
-    recognition.onstart = function () {
+  // 整个语音会话只创建一个实例：WebKit 反复 new 会导致第二次起静默失败
+  function ensureRecognition() {
+    if (recognition) return recognition
+    var r
+    try { r = new Recognition() } catch (e) {
+      setDiag('麦克风创建失败：' + (e && e.message ? e.message : ''))
+      return null
+    }
+    r.lang = 'en-US'
+    r.continuous = true
+    r.interimResults = true
+    r.maxAlternatives = 1
+    r.onstart = function () {
       voiceStarted = true
       hideResume()
-      setDiag('识别已启动，请说话')
+      setDiag('识别已启动（第 ' + (++voiceStartCount) + ' 次）')
     }
-    recognition.onspeechstart = function () { setDiag('听到声音了…') }
-    recognition.onresult = function (event) {
+    r.onspeechstart = function () { setDiag('听到声音了…') }
+    r.onresult = function (event) {
       var interim = ''
       for (var k = event.resultIndex; k < event.results.length; k += 1) {
         var res = event.results[k]
@@ -1542,45 +1557,52 @@ html.gloss-off .user-zh { display: none; }
         voiceStatusEl.textContent = '…' + preview
         setDiag('正在听：' + preview)
       }
-      // 连续识别：等 1.3 秒没有新内容才提交整句
       clearTimeout(voiceSilenceTimer)
       voiceSilenceTimer = setTimeout(flushVoiceBuffer, 1300)
     }
-    recognition.onerror = function (event) {
+    r.onerror = function (event) {
       var code = event && event.error ? event.error : 'unknown'
+      setDiag('识别事件：' + code)
       if (code === 'not-allowed' || code === 'service-not-allowed') {
-        setDiag('权限被拒绝（' + code + '）')
-        showResume('没有麦克风权限，请在 Safari 设置里允许后点这里重试')
+        showResume('没有麦克风权限，允许后点这里重试')
         return
       }
-      if (code === 'no-speech' || code === 'aborted') { setDiag('没有听到声音'); return }
-      setDiag('识别出错：' + code)
+      if (code === 'no-speech' || code === 'aborted') return
+      showResume('识别出错（' + code + '），点这里重试')
     }
-    recognition.onend = function () {
-      recognition = null
+    r.onend = function () {
       if (!voice.active) return
       if (voiceBuffer.trim() !== '') { flushVoiceBuffer(); return }
-      // iOS 会自行结束识别会话，而重启必须有手势 —— 给按钮，不赌定时器
       showResume('再说一句')
     }
-    clearTimeout(voiceSilenceTimer)
+    recognition = r
+    return r
+  }
+
+  function beginListening() {
+    if (!voice.active) return
     voiceBuffer = ''
+    clearTimeout(voiceSilenceTimer)
+    var r = ensureRecognition()
+    if (!r) { showResume('麦克风不可用，点这里重试'); return }
+    setVoicePhase('listening')
+    setDiag('正在启动麦克风…')
+    voiceStarted = false
     try {
-      recognition.start()
+      r.start()
       setTimeout(function () {
         if (!voice.active) return
         if (!voiceStarted) {
-          setDiag('麦克风没有启动（iOS 手势/权限限制）')
+          setDiag('第 ' + voiceStartCount + ' 次启动没有生效（iOS 限制）')
           showResume('点这里重新开始说话')
         }
-      }, 3000)
+      }, 2600)
     } catch (e) {
-      setDiag('start() 被拒绝：' + (e && e.message ? e.message : '未知'))
+      setDiag('start() 抛错：' + (e && e.message ? e.message : '未知'))
       showResume('点这里重新开始说话')
     }
   }
-
-  function flushVoiceBuffer() {
+function flushVoiceBuffer() {
     clearTimeout(voiceSilenceTimer)
     var text = voiceBuffer.trim()
     voiceBuffer = ''
