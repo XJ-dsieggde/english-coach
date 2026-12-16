@@ -10,6 +10,8 @@
 <meta name="apple-mobile-web-app-title" content="英语对话">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://api.deepseek.com" crossorigin>
+<link rel="preconnect" href="https://api.siliconflow.cn" crossorigin>
 <title>英语对话教练</title>
 <style>
 :root {
@@ -108,7 +110,8 @@ html.gloss-off .user-zh { display: none; }
 .praise { font-size: .78em; color: var(--ok); }
 .speak { align-self: flex-start; display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px 3px 3px; border: 0; border-radius: 7px; background: transparent; color: var(--muted); font: inherit; font-size: .72em; cursor: pointer; }
 .speak:active { background: var(--layer); }
-.thinking { display: inline-flex; gap: 5px; padding: 12px 4px; }
+.thinking { display: inline-flex; align-items: center; gap: 5px; padding: 12px 4px; }
+.thinking-live { margin-left: 4px; font-size: .82em; color: var(--muted); line-height: 1.4; }
 .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); opacity: .4; animation: blink 1s infinite ease-in-out; }
 .dot:nth-child(2) { animation-delay: .16s; }
 .dot:nth-child(3) { animation-delay: .32s; }
@@ -385,7 +388,7 @@ html.gloss-off .user-zh { display: none; }
       </span>
       <div class="brand-text">
         <h1>英语对话教练</h1>
-        <p>英语聊天 · 中文标注 · 顺手纠错 · v16</p>
+        <p>英语聊天 · 中文标注 · 顺手纠错 · v17</p>
       </div>
     </div>
     <div class="tools">
@@ -473,7 +476,7 @@ html.gloss-off .user-zh { display: none; }
       <button id="setup-save" class="setup-save" type="submit">保存并开始</button>
       <p id="setup-error" class="setup-error" hidden></p>
       <p class="setup-help">没有 key？去 <b>platform.deepseek.com</b> → API keys 新建一个。</p>
-      <p class="setup-help" style="opacity:.5">v16</p>
+      <p class="setup-help" style="opacity:.5">v17</p>
     </div>
   </form>
 
@@ -493,7 +496,7 @@ html.gloss-off .user-zh { display: none; }
   var THEME_KEY = STORAGE + '.theme'
   var VOICE_KEY = STORAGE + '.voice'
   var REVIEW_KEY = STORAGE + '.reviews'
-  var MAX_TURNS = 16
+  var MAX_TURNS = 8
   var REVIEW_MAX = 120
 
   var DEFAULT_BASE = 'https://api.deepseek.com/v1'
@@ -928,6 +931,22 @@ html.gloss-off .user-zh { display: none; }
     flowEl.scrollTo ? flowEl.scrollTo({ top: top, behavior: 'smooth' }) : (flowEl.scrollTop = top)
   }
 
+  var thinkingLive = null
+  function previewFromPartial(raw) {
+    var out = []
+    var re = /"en"\s*:\s*"((?:[^"\\]|\\.)*)"/g
+    var m
+    while ((m = re.exec(raw)) !== null) out.push(m[1])
+    if (out.length === 0) {
+      var k = raw.lastIndexOf('"en"')
+      if (k >= 0) {
+        var q = raw.indexOf('"', raw.indexOf(':', k) + 1)
+        if (q >= 0) out.push(raw.slice(q + 1))
+      }
+    }
+    return out.join(' ').replace(/\\n/g, ' ').replace(/\\"/g, '"').slice(-120)
+  }
+
   function renderThinking(on) {
     if (on) {
       if (thinkingNode) return
@@ -937,6 +956,8 @@ html.gloss-off .user-zh { display: none; }
       box.appendChild(el('span', 'dot'))
       box.appendChild(el('span', 'dot'))
       box.appendChild(el('span', 'dot'))
+      thinkingLive = el('span', 'thinking-live')
+      box.appendChild(thinkingLive)
       thinkingNode.appendChild(box)
       flowEl.appendChild(thinkingNode)
       scrollToEnd()
@@ -1059,44 +1080,89 @@ html.gloss-off .user-zh { display: none; }
     return lines.join('\n')
   }
 
-  function requestReply(transcript) {
+  function requestReply(transcript, onProgress) {
     var body = {
       model: apiModel(),
       messages: [
         { role: 'system', content: SYSTEM_PROMPT },
         { role: 'user', content: transcript }
       ],
-      max_tokens: 1400
+      max_tokens: 900,
+      stream: true
     }
+    if (/siliconflow/i.test(apiBase())) body.enable_thinking = false
+
     var controller = new AbortController()
     var timer = setTimeout(function () { try { controller.abort() } catch (e) {} }, 45000)
+
     var p = fetch(apiBase() + '/chat/completions', {
       method: 'POST',
       headers: { 'content-type': 'application/json', authorization: 'Bearer ' + apiKey() },
       body: JSON.stringify(body),
       signal: controller.signal
     }).then(function (response) {
-      return response.text().then(function (raw) {
-        var payload = null
-        try { payload = JSON.parse(raw) } catch (e) { payload = null }
-        if (!response.ok) {
+      if (!response.ok) {
+        return response.text().then(function (raw) {
+          var payload = null
+          try { payload = JSON.parse(raw) } catch (e) {}
           var detail = ''
           if (payload && payload.error && payload.error.message) detail = ' ' + payload.error.message
+          else if (payload && payload.message) detail = ' ' + payload.message
           var hint = response.status === 401 ? 'API key 不对或已失效。'
             : response.status === 402 ? '账户余额不足。'
             : response.status === 404 ? '接口地址或模型名不对。'
             : response.status === 429 ? '请求太频繁，等几秒再试。'
             : '接口返回错误（HTTP ' + response.status + '）。'
           throw new Error(hint + detail)
-        }
-        var content = payload && payload.choices && payload.choices[0] && payload.choices[0].message && payload.choices[0].message.content
-        if (typeof content !== 'string' || content.trim() === '') throw new Error('模型没返回内容，再发一次试试。')
+        })
+      }
+
+      // 有些环境拿不到可读流：退回一次性读取
+      if (!response.body || typeof response.body.getReader !== 'function') {
+        return response.text().then(function (raw) {
+          var payload = null
+          try { payload = JSON.parse(raw) } catch (e) {}
+          var content = payload && payload.choices && payload.choices[0] && payload.choices[0].message && payload.choices[0].message.content
+          if (typeof content !== 'string' || content.trim() === '') throw new Error('模型没返回内容，再发一次试试。')
+          return parseReply(content)
+        })
+      }
+
+      var reader = response.body.getReader()
+      var decoder = new TextDecoder()
+      var buf = ''
+      var full = ''
+      function pump() {
+        return reader.read().then(function (chunk) {
+          if (chunk.done) return full
+          buf += decoder.decode(chunk.value, { stream: true })
+          var lines = buf.split('\n')
+          buf = lines.pop()
+          for (var k = 0; k < lines.length; k += 1) {
+            var line = lines[k].trim()
+            if (line.indexOf('data:') !== 0) continue
+            var data = line.slice(5).trim()
+            if (data === '' || data === '[DONE]') continue
+            try {
+              var j = JSON.parse(data)
+              var delta = j.choices && j.choices[0] && j.choices[0].delta ? j.choices[0].delta.content : ''
+              if (delta) {
+                full += delta
+                if (onProgress) onProgress(full)
+              }
+            } catch (e) {}
+          }
+          return pump()
+        })
+      }
+      return pump().then(function (content) {
+        if (content.trim() === '') throw new Error('模型没返回内容，再发一次试试。')
         return parseReply(content)
       })
     })
+
     return p.then(function (v) { clearTimeout(timer); return v }, function (e) { clearTimeout(timer); throw e })
   }
-
   function parseReply(text) {
     var trimmed = String(text || '').trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/i, '').trim()
     var start = trimmed.indexOf('{'), end = trimmed.lastIndexOf('}')
@@ -1174,7 +1240,9 @@ html.gloss-off .user-zh { display: none; }
 
     var transcript = buildTranscript(collectTurns(MAX_TURNS), opts.extraNote)
 
-    return requestReply(transcript).then(function (reply) {
+    return requestReply(transcript, function (partial) {
+      if (thinkingLive) { thinkingLive.textContent = previewFromPartial(partial); scrollToEnd() }
+    }).then(function (reply) {
       renderThinking(false)
       if (userMessage) {
         userMessage.zh = reply.userZh || ''
